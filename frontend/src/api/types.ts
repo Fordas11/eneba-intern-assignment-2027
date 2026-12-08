@@ -42,6 +42,10 @@ export type OrderItem = {
   price_cents: number
   seller: string
   product: { slug: string; title: string; platform: string; region: string }
+  seller_id: number
+  review: { rating: number; comment: string | null } | null
+  /** Whether to offer the review form (paid, not reviewed yet, not your own offer). */
+  can_review: boolean
   revealed_at: string | null
   /** The game key. Only present once the buyer has revealed it (paid orders only). */
   key: string | null

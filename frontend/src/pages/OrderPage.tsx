@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { Fragment, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, ApiError, fieldErrors } from '../api/client'
 import type { OrderDetail, OrderItem } from '../api/types'
 import { useFetch } from '../api/useFetch'
 import Modal from '../components/Modal'
 import StatusBadge from '../components/StatusBadge'
+import Stars from '../components/Stars'
 import { formatPrice, gameName } from '../format'
 import { timeLeft, useNow } from '../hooks'
 import styles from './Checkout.module.css'
@@ -107,12 +108,91 @@ function RevealKey({ orderId, item }: { orderId: number; item: OrderItem }) {
   )
 }
 
+/** Rate the seller of one bought key: 1-5 stars and an optional comment. Once sent it shows the review. */
+function ReviewSeller({ orderId, item }: { orderId: number; item: OrderItem }) {
+  const [review, setReview] = useState(item.review)
+  const [rating, setRating] = useState(0)
+  const [comment, setComment] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  if (review) {
+    return (
+      <div className={styles.review}>
+        <span className={styles.muted}>Your review of {item.seller}:</span> <Stars value={review.rating} />
+        {review.comment && <q className={styles.reviewText}>{review.comment}</q>}
+      </div>
+    )
+  }
+  if (!item.can_review) return null
+
+  async function send(event: FormEvent) {
+    event.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await api<{
+        data: { rating: number; comment: string | null }
+      }>(`/orders/${orderId}/items/${item.id}/review`, {
+        method: 'POST',
+        body: JSON.stringify({ rating, comment: comment || null }),
+      })
+      setReview(res.data)
+    } catch (e) {
+      const errors = fieldErrors(e)
+      setError(errors.rating ?? errors.comment ?? errors.form)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className={styles.review} onSubmit={send}>
+      <fieldset className={styles.starPicker}>
+        <legend>Rate {item.seller}</legend>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <label key={n} className={n <= rating ? styles.starOn : undefined}>
+            <input
+              type="radio"
+              name={`rating-${item.id}`}
+              value={n}
+              checked={rating === n}
+              onChange={() => setRating(n)}
+            />
+            <span aria-hidden="true">★</span>
+            <span className={styles.visuallyHidden}>
+              {n} {n === 1 ? 'star' : 'stars'}
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <input
+        className={styles.reviewInput}
+        aria-label={`Comment for ${item.seller} (optional)`}
+        placeholder="Comment (optional)"
+        maxLength={1000}
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+      />
+      <Button type="submit" variant="secondary" disabled={busy || rating === 0}>
+        {busy ? 'Sending…' : 'Send review'}
+      </Button>
+      {error && <p className={styles.reviewError}>{error}</p>}
+    </form>
+  )
+}
+
 export default function OrderPage() {
   const { id } = useParams()
   const now = useNow()
   const { data, error } = useFetch<{ data: OrderDetail }>(`/orders/${id}`)
 
-  if (error instanceof ApiError && error.status === 404) return <p>Order not found. <Link to="/orders">My orders</Link></p>
+  if (error instanceof ApiError && error.status === 404)
+    return (
+      <p>
+        Order not found. <Link to="/orders">My orders</Link>
+      </p>
+    )
   if (error !== null) return <p>Could not load this order.</p>
   if (!data) return <p>Loading…</p>
 
@@ -142,8 +222,14 @@ export default function OrderPage() {
       )}
       {order.status === 'pending' && (
         <div className={styles.info}>
-          Waiting for payment{remaining && <> · reserved for <span className={styles.countdown}>{remaining}</span></>}.{' '}
-          <Link to={`/orders/${order.id}/pay`}>Go to payment</Link>
+          Waiting for payment
+          {remaining && (
+            <>
+              {' '}
+              · reserved for <span className={styles.countdown}>{remaining}</span>
+            </>
+          )}
+          . <Link to={`/orders/${order.id}/pay`}>Go to payment</Link>
         </div>
       )}
 
@@ -158,22 +244,34 @@ export default function OrderPage() {
           </thead>
           <tbody>
             {order.items.map((item) => (
-              <tr key={item.id}>
-                <td>
-                  <Link to={`/product/${item.product.slug}`}>{gameName(item.product.title, item.product.platform)}</Link>
-                  <span className={styles.sub}>
-                    {item.product.platform} · {item.product.region} · {item.seller}
-                  </span>
-                </td>
-                <td>
-                  {order.status === 'paid' ? (
-                    <RevealKey orderId={order.id} item={item} />
-                  ) : (
-                    <span className={styles.muted}>{order.status === 'pending' ? 'After payment' : '—'}</span>
-                  )}
-                </td>
-                <td className={`${styles.right} ${styles.money}`}>{formatPrice(item.price_cents)}</td>
-              </tr>
+              <Fragment key={item.id}>
+                <tr className={item.review || item.can_review ? styles.hasReview : undefined}>
+                  <td>
+                    <Link to={`/product/${item.product.slug}`}>
+                      {gameName(item.product.title, item.product.platform)}
+                    </Link>
+                    <span className={styles.sub}>
+                      {item.product.platform} · {item.product.region} ·{' '}
+                      <Link to={`/sellers/${item.seller_id}`}>{item.seller}</Link>
+                    </span>
+                  </td>
+                  <td>
+                    {order.status === 'paid' ? (
+                      <RevealKey orderId={order.id} item={item} />
+                    ) : (
+                      <span className={styles.muted}>{order.status === 'pending' ? 'After payment' : '—'}</span>
+                    )}
+                  </td>
+                  <td className={`${styles.right} ${styles.money}`}>{formatPrice(item.price_cents)}</td>
+                </tr>
+                {(item.review || item.can_review) && (
+                  <tr className={styles.reviewRow}>
+                    <td colSpan={3}>
+                      <ReviewSeller orderId={order.id} item={item} />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
           </tbody>
         </table>

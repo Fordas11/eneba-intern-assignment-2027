@@ -39,7 +39,13 @@ export default function CheckoutPage() {
             (conflict.available > 0 ? 'We reduced the quantity in your cart.' : 'We removed it from your cart.'),
         )
       } else if (e instanceof ApiError && e.status === 422) {
-        setError('Some items in your cart are no longer sold. Please remove them and try again.')
+        // Errors come back per cart line as items.<index>.offer_id ("You can't buy your own offer.").
+        const errors = (e.body as { errors?: Record<string, string[]> } | null)?.errors ?? {}
+        const lines = Object.entries(errors).map(([key, messages]) => {
+          const item = cart.items[Number(key.split('.')[1])]
+          return `${item ? `${item.name} (${item.seller}): ` : ''}${messages[0]}`
+        })
+        setError(lines.length ? `${lines.join(' ')} Please remove it from your cart.` : 'Some items in your cart are no longer sold. Please remove them and try again.')
       } else {
         setError('Could not place your order. Please try again.')
       }
