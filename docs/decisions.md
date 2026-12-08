@@ -60,13 +60,57 @@ Each decision has a one-line reason and the alternative that was rejected.
 
 | Decision | Why | Rejected |
 |---|---|---|
-| Reserve keys with `SELECT … FOR UPDATE SKIP LOCKED` in one transaction | Two buyers can never get the same key. Concurrent buyers skip each other's locked rows instead of waiting. | Optimistic "check stock then update": races. Table lock: blocks everyone. |
-| Explicit order states `pending → paid / failed / expired` | Every order is in a known state, and transitions are checked. | Boolean `is_paid`: can't tell failed from abandoned. |
-| Reservations expire after 15 min, freed lazily (expired reservation counts as available) | Render free has no cron/workers. Correct without a background job. | Scheduled cleanup job: needs a worker. No expiry: abandoned carts lock stock forever. |
-| Payment re-checks key ownership under lock before marking `sold` | Handles "reservation expired and someone else took the key" safely. | Trusting the order status alone: could sell a key twice. |
-| Simulated payment (`outcome: success / fail`) | The brief allows it. Lets us demo the failure path deterministically. | Stripe test mode: setup time spent outside the two deep areas. |
-| Concurrency test on real Postgres with two connections | Actually proves the lock behaviour. | SQLite in-memory tests: can't run `SKIP LOCKED`, so they'd prove nothing. |
-| Cart in `localStorage`; server sees it only at order creation | Cart needs no auth and no table. Reservation only happens at checkout. | Server-side cart: more endpoints, and anonymous carts would need merging after login. |
+| Reserve keys with `SELECT … FOR UPDATE SKIP LOCKED` in one transaction | Two buyers can never hold the same key, and concurrent buyers take *different* keys instead of queueing on the same row. Verified both ways: without any lock, 2 buyers both "won" the one key and 20 buyers all "won" 5 keys; with plain `FOR UPDATE` results were still correct but a second checkout waited on the first one's row lock. | Read then update without a lock: sells a key twice (shown by the race test). Plain `FOR UPDATE`: correct but buyers wait in line. Table lock: blocks every checkout. A `stock` counter: still racy and can't say which key was sold. |
+| The whole reservation is one transaction; any shortfall throws and rolls everything back | An order is all-or-nothing: if the second item is short, the first item's keys are not kept either (tested). | Reserving item by item with manual cleanup: easy to leak keys on an error path. |
+| Lock keys in offer-id order | Every transaction takes locks in the same order, the standard way to avoid deadlocks. SKIP LOCKED already avoids waiting on keys; this keeps it safe if that ever changes. | Cart order: two buyers with the same items in different order could deadlock under plain `FOR UPDATE`. |
+| Explicit order states `pending → paid / failed / expired`, enforced by a CHECK constraint | Every order is in a known state; `pay()` only acts on `pending`, so paying twice or paying a failed order is a 409. | Boolean `is_paid`: can't tell failed from abandoned. |
+| Reservations last 15 min and expire lazily: an expired reservation counts as free stock, and expired orders are marked when read or paid | Render free has no cron or workers, and correctness doesn't depend on a cleanup job running on time. | Scheduled cleanup job: needs a worker. No expiry: abandoned checkouts lock stock forever. |
+| `pay()` locks the order row, then re-checks expiry and that the order still holds every key | Two pay clicks run one after the other. A late payment can't sell a key that expired and went to someone else (tested). | Trusting the order status alone: could sell a key twice. |
+| Failed payment puts the keys back on sale; only keys whose `order_id` is still this order are released | Fail = stock returns at once. A key already re-reserved by another buyer stays theirs. | Releasing by `order_items`: would steal back keys that now belong to someone else. |
+| Price is copied from the offer at reservation; prices sent by the client are ignored | The server decides what things cost. `order_items.price_cents` is the receipt even if the offer price changes later. | Trusting cart prices from localStorage: editable by the buyer. |
+| Key codes only in `GET /orders/{id}` of a paid order owned by the caller; `ProductKey` hides `code` from JSON by default | A code can't leak through any other endpoint by accident. | Including codes in every order response and hiding them in the UI: anyone with dev tools sees them. |
+| Someone else's order answers 404 (not 403) | Doesn't confirm that an order id exists. | 403: reveals valid ids. |
+| 409 responses (`InsufficientStockException`, `OrderNotPayableException`) are not written to the error log | They are expected business outcomes. Logging them would bury real errors. | Default reporting: a full stack trace for every sold-out click. |
+| Simulated payment (`outcome: success / fail`) on a separate payment page with a countdown | The brief allows it, and both outcomes can be demoed on purpose. | Stripe test mode: setup time spent outside the two deep areas. |
+| Race test: fork real OS processes (`pcntl`), each with its own DB connection, all calling `Checkout::reserve()` at the same instant | Proves the behaviour under real parallelism (2 buyers / 1 key, 20 buyers / 5 keys), and fails if the lock is removed. A second test holds a lock from another connection and checks checkout skips it in under a second. | Two requests one after the other: never overlap, so they'd pass without any lock. SQLite tests: no `SKIP LOCKED`, prove nothing. |
+| Race tests commit real data (`DatabaseTruncation`) and empty the tables afterwards | Separate processes can only see committed rows. | `RefreshDatabase`: the data lives in an uncommitted transaction no other connection can see. |
+| Cart in `localStorage`, one line per offer (seller); server sees it only at order creation | Cart needs no auth and no table; each seller has its own price and stock. Reservation only happens at checkout. | Server-side cart: more endpoints, and anonymous carts would need merging after login. One line per product: can't say which seller's price you're buying at. |
+| On a 409 the checkout page shrinks the cart line to what is left and explains why | The buyer sees what happened and can retry right away. | A generic "checkout failed": the buyer doesn't know what to change. |
+| Cart is cleared only after a successful payment | After a failed or expired payment the buyer can retry without re-adding everything. | Clearing at order creation: a failed payment would empty the cart. |
+
+### Checkout: the reservation transaction, step by step
+
+`app/Services/Checkout.php::reserve()`. Postgres runs at its default isolation level, READ COMMITTED.
+
+1. **Sort the items by offer id.** Every checkout touches offers in the same order.
+2. **`BEGIN`** (`DB::transaction`). Everything until COMMIT is all-or-nothing.
+3. **Load the offers** to get their current prices. The client's prices are never used.
+4. **Insert the order** as `pending`, with `expires_at = now + 15 min`. It's inserted first because the keys need its id. It isn't visible to anyone else until COMMIT.
+5. **For each item, pick and lock free keys:**
+   ```sql
+   SELECT id FROM product_keys
+   WHERE offer_id = :offer
+     AND (status = 'available' OR (status = 'reserved' AND reserved_until < :now))
+   ORDER BY id
+   LIMIT :qty
+   FOR UPDATE SKIP LOCKED
+   ```
+   - The `WHERE` clause is the single definition of "free" (`ProductKey::free()`). A key whose reservation has expired counts as free. That is the lazy expiry.
+   - `FOR UPDATE` row-locks the keys it returns until this transaction ends. Another transaction can't change or lock them meanwhile.
+   - `SKIP LOCKED` means that if another checkout already holds the lock on a key, this one skips it and takes the next free key, without waiting.
+6. **Got fewer keys than asked?** Throw `InsufficientStockException`. The transaction rolls back: the order row disappears, the locks are released, and nothing changed. The API answers 409 with how many were available.
+7. **Mark the locked keys** `reserved`, with `order_id = this order` and `reserved_until = expires_at`. No re-check is needed, because we hold their locks.
+8. **Insert one `order_items` row per key** with the offer's price, and set the order total.
+9. **`COMMIT`.** The keys are now visibly reserved for everyone and the row locks are released. Any other checkout now sees them as not free.
+
+**Two buyers, one key left, clicking at the same moment.** Both transactions run the SELECT. Whichever gets there first locks the key. The other skips it (SKIP LOCKED), finds no other free key, throws and rolls back, and gets a 409. There's never a moment when both could hold the key. If the first buyer's transaction fails and rolls back, the key was never changed and is free for the next checkout.
+
+**Paying** (`pay()`) is a second, separate transaction:
+1. Lock the order row (`FOR UPDATE`), so two pay clicks run one at a time.
+2. If the order isn't `pending`, return 409.
+3. If it has expired, mark it `expired`, release its keys, commit, and return 409.
+4. Lock the keys it still holds, and check that it holds all of them.
+5. On success, set keys `sold` and the order `paid`. On failure, set keys back to `available` and the order `failed`.
 
 ## Auth
 

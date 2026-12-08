@@ -21,3 +21,7 @@
   .top { grid-template-columns: 1fr; }
   .cover { max-width: 220px; }
 }
+
+.add { background: var(--color-accent); color: var(--color-accent-text); border: 0; border-radius: var(--radius); padding: var(--space-2) var(--space-3); font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.add:hover:not(:disabled) { background: var(--color-accent-hover); }
+.add:disabled { opacity: 0.5; cursor: default; }

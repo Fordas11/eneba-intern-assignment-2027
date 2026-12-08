@@ -16,3 +16,6 @@
 .link { background: none; border: 0; color: var(--color-text); font: inherit; font-weight: 600; cursor: pointer; padding: 0; }
 .cta { background: var(--color-accent); color: var(--color-accent-text); padding: var(--space-1) var(--space-3); border-radius: var(--radius); }
 .cta:hover { background: var(--color-accent-hover); }
+
+.cart { display: inline-flex; align-items: center; gap: var(--space-1); }
+.badge { background: var(--color-accent); color: var(--color-accent-text); border-radius: 999px; min-width: 20px; height: 20px; padding: 0 6px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }

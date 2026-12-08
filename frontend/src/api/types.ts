@@ -23,3 +23,26 @@ export type Paginated<T> = {
 }
 
 export type Filters = { platforms: string[]; regions: string[] }
+
+export type OrderStatus = 'pending' | 'paid' | 'failed' | 'expired'
+
+export type OrderSummary = {
+  id: number
+  status: OrderStatus
+  total_cents: number
+  items_count: number
+  expires_at: string
+  paid_at: string | null
+  created_at: string
+}
+
+export type OrderItem = {
+  id: number
+  price_cents: number
+  seller: string
+  product: { slug: string; title: string; platform: string; region: string }
+  /** The game key. Only present once the order is paid. */
+  key: string | null
+}
+
+export type OrderDetail = Omit<OrderSummary, 'items_count'> & { items: OrderItem[] }

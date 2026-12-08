@@ -48,4 +48,10 @@ trait CreatesProducts
     {
         return $this->product([[$price, 1]], ['title' => $title, 'slug' => str($title)->slug()->toString()]);
     }
+
+    /** An in-stock offer on a new product with exactly $keys free keys. */
+    protected function offerWithKeys(int $keys, int $price = 1000): Offer
+    {
+        return $this->product([[$price, $keys]])->offers()->first();
+    }
 }

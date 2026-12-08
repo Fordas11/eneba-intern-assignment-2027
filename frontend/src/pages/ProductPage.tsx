@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../api/client'
+import { useCart } from '../cart/context'
 import type { ProductDetailData } from '../api/types'
 import { useFetch } from '../api/useFetch'
 import Cover from '../components/Cover'
@@ -9,6 +10,7 @@ import styles from './ProductPage.module.css'
 
 export default function ProductPage() {
   const { slug } = useParams()
+  const cart = useCart()
   const { data, error, loading } = useFetch<{ data: ProductDetailData }>(`/products/${slug}`)
 
   if (error instanceof ApiError && error.status === 404) {
@@ -67,6 +69,7 @@ export default function ProductPage() {
               <th>Rating</th>
               <th>Availability</th>
               <th className={styles.right}>Price</th>
+              <th />
             </tr>
           </thead>
           <tbody>
@@ -78,6 +81,33 @@ export default function ProductPage() {
                 <td>★ {offer.seller.rating.toFixed(1)}</td>
                 <td>{offer.stock <= 5 ? `Only ${offer.stock} left` : 'In stock'}</td>
                 <td className={`${styles.right} ${styles.price}`}>{formatPrice(offer.price_cents)}</td>
+                <td className={styles.right}>
+                  {(() => {
+                    // One cart line per offer: each seller has its own price and stock.
+                    const inCart = cart.qtyOf(offer.id)
+                    const max = Math.min(offer.stock, 10)
+                    return (
+                      <button
+                        className={styles.add}
+                        disabled={inCart >= max}
+                        onClick={() =>
+                          cart.add({
+                            offerId: offer.id,
+                            maxQty: max,
+                            slug: product.slug,
+                            name,
+                            platform: product.platform,
+                            region: product.region,
+                            seller: offer.seller.name,
+                            priceCents: offer.price_cents,
+                          })
+                        }
+                      >
+                        {inCart === 0 ? 'Add to cart' : inCart >= max ? `In cart (${inCart}) · max` : `In cart (${inCart}) · add`}
+                      </button>
+                    )
+                  })()}
+                </td>
               </tr>
             ))}
           </tbody>

@@ -81,9 +81,10 @@ GET  /filters                           distinct platforms and regions
 POST /auth/register | /auth/login       -> {data:{user, token}}; 422 with field errors; 10 requests/min per IP
 POST /auth/logout                       (auth) 204, revokes the token used
 GET  /me                                (auth) -> {data:{id,name,email}}
-POST /orders  {items:[{offer_id,qty}]}  (auth) reserve keys, pending
-GET  /orders | /orders/{id}             (auth) keys only when paid. /orders (list) exists, /orders/{id} comes with checkout
-POST /orders/{id}/pay {outcome}         (auth) simulated: "success" | "fail"
+POST /orders  {items:[{offer_id,qty}]}  (auth) reserve keys, 201 pending order; 409 {offer_id, available} if short
+GET  /orders                            (auth) own orders (expired ones are marked on read)
+GET  /orders/{id}                       (auth, owner else 404) items; key codes only when paid
+POST /orders/{id}/pay {outcome}         (auth) simulated: "success" | "fail"; 409 if not pending or expired
 ```
 
 ### Search
@@ -93,6 +94,16 @@ Search lives in `app/Services/ProductSearch.php`. A title matches when it contai
 ### Auth
 
 Sanctum bearer tokens. Every route that touches accounts or orders goes inside the `auth:sanctum` group in `routes/api.php`, which answers 401 JSON without a valid token. Frontend: `auth/AuthContext.tsx` holds the user and token, `auth/RequireAuth.tsx` guards routes (sends signed-out visitors to `/login` with `state.from`, and the login page returns them there), and any 401 on a signed-in request logs the user out (`api/client.ts`).
+
+### Checkout
+
+The logic lives in `app/Services/Checkout.php` (`reserve`, `pay`, `expireIfDue`). The step-by-step walkthrough is in decisions.md. The frontend cart is `src/cart/` (localStorage, one line per offer).
+
+Flow: `/product/:slug` → `/cart` → `/checkout` (guarded) → `/orders/:id/pay` → `/orders/:id`.
+
+Tests:
+- `CheckoutTest` covers the API flows.
+- `CheckoutRaceTest` forks real parallel processes. It needs `pcntl` (in the Dockerfile) and commits data, so it truncates tables when done.
 
 ## Conventions
 
