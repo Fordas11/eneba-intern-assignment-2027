@@ -84,7 +84,7 @@ export default function ProductPage() {
                 <td>
                   {offer.seller.name} {i === 0 && <span className={styles.best}>Best price</span>}
                 </td>
-                <td>★ {offer.seller.rating.toFixed(1)}</td>
+                <td>{offer.seller.rating === null ? "New seller" : `★ ${offer.seller.rating.toFixed(1)}`}</td>
                 <td>{offer.stock <= 5 ? `Only ${offer.stock} left` : 'In stock'}</td>
                 <td className={`${styles.right} ${styles.price}`}>{formatPrice(offer.price_cents)}</td>
                 <td className={styles.right}>

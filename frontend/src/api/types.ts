@@ -13,7 +13,8 @@ export type ProductCardData = {
   discount_percent: number | null
 }
 
-export type Seller = { id: number; name: string; rating: number }
+/** rating: average of reviews, or the seeded rating while there are none; null for a new seller without reviews. */
+export type Seller = { id: number; name: string; rating: number | null; reviews_count: number }
 export type Offer = { id: number; price_cents: number; stock: number; seller: Seller }
 export type ProductDetailData = ProductCardData & { description: string; offers: Offer[] }
 
@@ -55,3 +56,20 @@ type BlockBase = { id: number; title: string; see_all: string | null }
 export type HomeBlockData =
   | (BlockBase & { type: 'banner'; items: Banner[] })
   | (BlockBase & { type: 'bestsellers' | 'deals' | 'new_releases'; items: ProductCardData[] })
+
+// Seller dashboard (GET /api/seller/dashboard)
+export type SellerOffer = {
+  id: number
+  price_cents: number
+  stock: number
+  sold: number
+  revenue_cents: number
+  product: { id: number; slug: string; title: string; platform: string; region: string; msrp_cents: number }
+}
+export type SellerTotals = { offers: number; stock: number; sold: number; revenue_cents: number }
+export type PickerProduct = { id: number; title: string; platform: string; region: string; msrp_cents: number; my_offer_id: number | null }
+export type KeyUploadResult = { added: number; rejected: { code: string; reason: 'duplicate' | 'invalid' }[]; offer: SellerOffer }
+
+// Public seller page (GET /api/sellers/{id})
+export type SellerReview = { id: number; rating: number; comment: string | null; created_at: string; buyer: string; product: string }
+export type SellerProfile = { id: number; name: string; rating: number | null; reviews_count: number; reviews: SellerReview[] }

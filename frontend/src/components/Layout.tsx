@@ -40,6 +40,7 @@ export default function Layout() {
           <nav className={styles.nav}>
             <NavLink to="/store">Store</NavLink>
             {user && <NavLink to="/orders">My orders</NavLink>}
+            {user?.role === 'seller' && <NavLink to="/seller">Seller dashboard</NavLink>}
           </nav>
           <div className={styles.account}>
             <NavLink to="/cart" className={styles.cart}>

@@ -20,6 +20,9 @@ import PaymentPage from './pages/PaymentPage'
 import ProductPage from './pages/ProductPage'
 import RegisterPage from './pages/RegisterPage'
 import StorePage from './pages/StorePage'
+import RequireSeller from './auth/RequireSeller'
+import SellerDashboardPage from './pages/SellerDashboardPage'
+import SellerPage from './pages/SellerPage'
 
 // React Router maps URLs to pages. Layout renders the header/footer and, via <Outlet />,
 // whichever child route matched.
@@ -42,7 +45,11 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="orders" element={<OrdersPage />} />
                 <Route path="orders/:id" element={<OrderPage />} />
                 <Route path="orders/:id/pay" element={<PaymentPage />} />
+                <Route element={<RequireSeller />}>
+                  <Route path="seller" element={<SellerDashboardPage />} />
+                </Route>
               </Route>
+              <Route path="sellers/:id" element={<SellerPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
