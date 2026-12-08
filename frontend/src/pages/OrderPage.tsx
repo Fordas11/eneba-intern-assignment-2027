@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, ApiError, fieldErrors } from '../api/client'
 import type { OrderDetail, OrderItem } from '../api/types'
@@ -36,6 +36,7 @@ function maskKey(code: string): string {
 function RevealKey({ orderId, item }: { orderId: number; item: OrderItem }) {
   const [code, setCode] = useState(item.key)
   const [confirmed, setConfirmed] = useState(false)
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const [shown, setShown] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -53,6 +54,12 @@ function RevealKey({ orderId, item }: { orderId: number; item: OrderItem }) {
     )
   }
 
+  function close() {
+    dialogRef.current?.close()
+    setConfirmed(false)
+    setError(null)
+  }
+
   async function reveal() {
     setBusy(true)
     setError(null)
@@ -66,21 +73,37 @@ function RevealKey({ orderId, item }: { orderId: number; item: OrderItem }) {
     }
   }
 
+  const where = `${item.product.platform} · ${item.product.region}`
+
   return (
-    <div className={styles.reveal}>
-      <p className={styles.warning}>
-        Make sure your account matches the platform and region ({item.product.platform} · {item.product.region}). After
-        revealing the key it can't be refunded.
-      </p>
-      <label className={styles.confirm}>
-        <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-        My account matches {item.product.platform} · {item.product.region}
-      </label>
-      <button className={styles.copy} disabled={!confirmed || busy} onClick={reveal}>
-        {busy ? 'Revealing…' : 'Reveal key'}
+    <>
+      <button className={`${styles.copy} ${styles.revealBtn}`} onClick={() => dialogRef.current?.showModal()}>
+        Reveal key
       </button>
-      {error && <p className={styles.warning}>{error}</p>}
-    </div>
+      {/* A native <dialog> opened with showModal() gives us the backdrop, focus trapping and Escape to close. */}
+      <dialog ref={dialogRef} className={styles.modal} onClose={() => setConfirmed(false)}>
+        <h2>Reveal your key?</h2>
+        <p className={styles.where}>
+          {gameName(item.product.title, item.product.platform)} · <strong>{where}</strong>
+        </p>
+        <p className={styles.warning}>
+          Make sure your account matches the platform and region. After revealing the key it can't be refunded.
+        </p>
+        <label className={styles.confirm}>
+          <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+          My account matches {where}
+        </label>
+        {error && <p className={styles.warning}>{error}</p>}
+        <div className={styles.modalActions}>
+          <button className={styles.secondary} onClick={close}>
+            Cancel
+          </button>
+          <button className={`${styles.copy} ${styles.revealBtn}`} disabled={!confirmed || busy} onClick={reveal}>
+            {busy ? 'Revealing…' : 'Confirm and reveal'}
+          </button>
+        </div>
+      </dialog>
+    </>
   )
 }
 
