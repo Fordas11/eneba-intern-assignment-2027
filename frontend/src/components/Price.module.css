@@ -1,0 +1,4 @@
+.old { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: 0.875rem; }
+.badge { background: var(--color-success); color: var(--color-surface-deep); font-weight: 700; padding: 0 6px; border-radius: var(--radius); }
+.now { font-size: 1.25rem; font-weight: 700; }
+.label { font-size: 0.8rem; font-weight: 400; color: var(--color-text-muted); }

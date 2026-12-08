@@ -1,0 +1,9 @@
+.header { background: var(--color-surface); position: sticky; top: 0; z-index: 10; }
+.inner { max-width: 1280px; margin: 0 auto; padding: var(--space-3) var(--space-4); display: flex; align-items: center; gap: var(--space-4); }
+.logo { font-size: 1.5rem; font-weight: 700; color: var(--color-accent); text-decoration: none; }
+.nav { display: flex; gap: var(--space-3); }
+.nav a { text-decoration: none; font-weight: 600; color: var(--color-text-muted); }
+.nav a:hover, .nav a:global(.active) { color: var(--color-text); }
+.waking { background: var(--color-accent); color: var(--color-accent-text); text-align: center; padding: var(--space-2); font-weight: 600; }
+.main { max-width: 1280px; margin: 0 auto; padding: var(--space-4); min-height: 70vh; }
+.footer { background: var(--color-surface-deep); color: var(--color-text-muted); text-align: center; padding: var(--space-4); font-size: 0.875rem; }

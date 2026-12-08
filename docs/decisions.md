@@ -31,6 +31,18 @@ Each decision has a one-line reason and the alternative that was rejected.
 | Homepage = `home_blocks` table (type, title, source) + per-block endpoints | Meets "each block from its own source, nothing hardcoded". Reordering is a data change. | One `/home` endpoint returning everything: violates the brief. Hardcoded blocks in React: same. |
 | Bestsellers from sold keys, deals from `msrp_cents` vs cheapest offer | Derived from real data, so they change as orders happen. | Manually flagged products: static, less convincing. |
 
+## Catalog
+
+| Decision | Why | Rejected |
+|---|---|---|
+| A product's price = cheapest offer that has a free key; products with no in-stock offer are hidden from the store | Price filter, sort and card price all use the same number, and a buyer never sees a price they can't buy at. | Cheapest offer regardless of stock: shows prices nobody can get. Showing sold-out products: clutter for little gain. |
+| Price filter and sort run on that cheapest in-stock price, via a grouped subquery joined to `products` | One SQL query does filter + sort + pagination in the database. | Computing prices in PHP after loading: breaks pagination. |
+| Multi-select filters as comma-separated values (`platform=Steam,Xbox`); prices in cents in the URL | Simple to parse and validate, and the URL matches the API exactly. | `platform[]=` arrays: noisier URLs. Euros in the URL: needs conversion on both sides. |
+| Store filter state lives in the URL query string | Shareable links, Back button works, no extra state code. | React state/context: lost on reload. |
+| Product page hides sold-out offers | A buyer can only act on offers with stock. | Showing them greyed out: extra UI for no purchase path. |
+| No genre filter | Brief names platform, region and price. Genre is first to drop in the trim order. | Genre sidebar group: more UI, no brief requirement. |
+| Placeholder covers (gradient from the title) | No real cover art is bundled or licensed. | Hotlinking images from other sites: unreliable and copyright-unclear. |
+
 ## Search (deep)
 
 | Decision | Why | Rejected |

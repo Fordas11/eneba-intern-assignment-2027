@@ -21,4 +21,14 @@ class Product extends Model
     {
         return $this->hasMany(Offer::class);
     }
+
+    /** How much cheaper $priceCents is than the list price, as a whole percent. Null if not cheaper. */
+    public function discountPercent(?int $priceCents): ?int
+    {
+        if ($priceCents === null || $priceCents >= $this->msrp_cents) {
+            return null;
+        }
+
+        return (int) round((1 - $priceCents / $this->msrp_cents) * 100);
+    }
 }

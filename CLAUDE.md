@@ -32,7 +32,7 @@ Eneba styling applies to every screen. It is simple but on brand, and every toke
 
 These parts are deliberately minimal:
 - There is no seller or admin UI. Sellers, offers and keys are seeded.
-- Filters cover platform, region, genre, price and sort.
+- Filters cover platform, region, price and sort (no genre filter).
 - Auth is register, login and logout only.
 
 ## Data model
@@ -70,10 +70,13 @@ The homepage data is derived as follows:
 GET  /health
 GET  /home/layout                       ordered blocks [{type, title, source}]
 GET  /blocks/banners | /blocks/bestsellers | /blocks/deals
-GET  /products?q=&platform=&region=&genre=&min_price=&max_price=&sort=&page=
-GET  /products/{slug}                   product + offers (seller, price, stock)
+GET  /products?q=&platform=&region=&min_price=&max_price=&sort=&page=
+                                        platform/region: comma-separated (Steam,Xbox); prices in cents;
+                                        sort: newest (default) | price_asc | price_desc; 24 per page (Laravel paginator JSON)
+                                        only products with an in-stock offer; price = cheapest in-stock offer
+GET  /products/{slug}                   product + in-stock offers (seller, price, stock), cheapest first
 GET  /search/suggest?q=                 autocomplete (max 8)
-GET  /filters                           distinct platforms/regions/genres
+GET  /filters                           distinct platforms and regions
 POST /auth/register | /auth/login       -> {user, token}
 POST /auth/logout                       (auth)
 GET  /me                                (auth)

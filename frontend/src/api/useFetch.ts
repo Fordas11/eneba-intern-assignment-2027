@@ -1,0 +1,30 @@
+import { useEffect, useState } from 'react'
+import { api } from './client'
+
+type Result<T> = { path: string; data: T | null; error: unknown }
+
+/**
+ * Loads `path` from the API whenever it changes. Keeps the previous data while the next
+ * request is in flight (so lists don't flash empty) and cancels outdated requests.
+ * "Loading" is derived: the stored result belongs to a different path than the current one.
+ */
+export function useFetch<T>(path: string) {
+  const [result, setResult] = useState<Result<T> | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    api<T>(path, { signal: controller.signal })
+      .then((data) => setResult({ path, data, error: null }))
+      .catch((error) => {
+        if (!controller.signal.aborted) setResult({ path, data: null, error })
+      })
+    return () => controller.abort()
+  }, [path])
+
+  const current = result?.path === path
+  return {
+    data: result?.data ?? null,
+    error: current ? result.error : null,
+    loading: !current,
+  }
+}

@@ -1,0 +1,15 @@
+.cover {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+}
+.name {
+  font-weight: 700;
+  font-size: 1.1rem;
+  line-height: 1.2;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+}
