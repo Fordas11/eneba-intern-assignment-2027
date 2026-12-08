@@ -23,7 +23,7 @@ class ProductSearch
      * queries and 5 queries that should match nothing (docs/decisions.md, "Search"):
      *   0.50 finds 28/28 but adds 33 unrelated rows ("banana" -> Bannerlord, "stardew" -> Star Wars)
      *   0.55 finds 27/28 (misses "sekro" -> Sekiro) and the unrelated rows drop to legitimate substring hits
-     *   0.60 (pg_trgm's default) also misses "witcher steam"
+     *   0.60 (pg_trgm's default) finds 26/28 (also misses "witcher steam") with the same 17 unrelated rows, so it gains nothing
      */
     public const THRESHOLD = 0.55;
 

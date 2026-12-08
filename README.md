@@ -31,9 +31,9 @@ The API runs on Render's free tier, which sleeps when idle. **The first load aft
 |---|---|---|
 | 0.50 | 28 / 28 | 33 |
 | **0.55 (chosen)** | 27 / 28 | 17, all legitimate substring hits |
-| 0.60 (pg_trgm default) | 26 / 28 (also loses “witcher steam”) | not recorded |
+| 0.60 (pg_trgm default) | 26 / 28 (also loses “witcher steam”) | 17, same as 0.55 |
 
-0.55 loses one query (`sekro` for *Sekiro*) but stops "banana" from matching *Bannerlord*, which 0.50 let through. The threshold is set per transaction with `set_config(..., true)`, so it is safe behind Neon's connection pooler. Details in [docs/decisions.md](docs/decisions.md).
+0.55 loses one query (`sekro` for *Sekiro*) but stops "banana" from matching *Bannerlord*, which 0.50 let through. 0.60 has the same 17 unrelated rows as 0.55, so it gains nothing and loses a second query (`witcher steam`). The threshold is set per transaction with `set_config(..., true)`, so it is safe behind Neon's connection pooler. Details in [docs/decisions.md](docs/decisions.md).
 
 **Checkout.** A key can never be sold twice.
 - Keys are reserved inside one database transaction with `SELECT ... FOR UPDATE SKIP LOCKED`: two buyers racing for the same key take different keys instead of queueing, and if there aren't enough keys the whole order rolls back with a 409.
