@@ -49,6 +49,8 @@ class ProductController extends Controller
             // Equal relevance (same game on two platforms): cheaper first.
             'relevance' => $query->orderByDesc('relevance')->orderBy('cheapest.min_price'),
             'price_asc' => $query->orderBy('cheapest.min_price'),
+            'bestselling' => $query->bestselling(),
+            'discount' => $query->biggestDiscount(),
             'price_desc' => $query->orderByDesc('cheapest.min_price'),
             default => $query->orderByDesc('products.release_date'),
         };

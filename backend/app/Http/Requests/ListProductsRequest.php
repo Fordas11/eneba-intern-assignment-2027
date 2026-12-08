@@ -26,7 +26,7 @@ class ListProductsRequest extends FormRequest
             'min_price' => ['nullable', 'integer', 'min:0'],
             'max_price' => ['nullable', 'integer', 'min:0'],
             // relevance = best search match first; it is the default when q is given.
-            'sort' => ['nullable', 'in:relevance,newest,price_asc,price_desc'],
+            'sort' => ['nullable', 'in:relevance,newest,price_asc,price_desc,bestselling,discount'],
             'page' => ['nullable', 'integer', 'min:1'],
         ];
     }

@@ -28,7 +28,8 @@ Each decision has a one-line reason and the alternative that was rejected.
 | CHECK constraints on `orders.status` and `product_keys.status` | The database rejects an invalid state even if application code has a bug. | Trusting application code only: one typo could create an unknown state. |
 | `order_items.product_key_id` is not unique; `product_keys.order_id` is the authoritative holder | An expired order's key can be re-reserved by another order, so the old receipt row must be allowed to point at it. | Unique key on order_items: would break re-reservation of expired keys. |
 | Seed data is deterministic (`mt_srand(2027)`) with fake `XXXXX-XXXXX-XXXXX` key codes | Same catalogue every run, so tests and demos are repeatable. Fake keys can't be mistaken for real ones. | Random unseeded data: results differ per run. |
-| Homepage = `home_blocks` table (type, title, source) + per-block endpoints | Meets "each block from its own source, nothing hardcoded". Reordering is a data change. | One `/home` endpoint returning everything: violates the brief. Hardcoded blocks in React: same. |
+| Homepage = `home_blocks` table (position, type, title, is_active) read by one endpoint, `GET /home`. `type` picks a plain class in `app/HomeBlocks` (banner, bestsellers, deals, new_releases) that owns its own query. The frontend maps type to a component | Meets "each block from its own source, nothing hardcoded": reordering or disabling a block is a table edit. One request instead of one per block. A block with no content is left out. | A `source` URL per block with one endpoint each (the first design): more requests and a column that duplicated `type`. One big query for all blocks: couples them. |
+| The blocks' "See all" links go to the store with a matching sort, so the store got two sorts: `bestselling` (most sold keys) and `discount` (biggest relative discount) | The row and the page it links to then show the same order. Both reuse the scopes the blocks use. | Linking to `/store` unsorted: the "See all" page wouldn't match the row. |
 | Bestsellers from sold keys, deals from `msrp_cents` vs cheapest offer | Derived from real data, so they change as orders happen. | Manually flagged products: static, less convincing. |
 
 ## Catalog
@@ -145,7 +146,7 @@ No seller/admin UI (data is seeded). No password reset. No multi-currency. No re
 ## If time runs short, trim in this order
 
 1. **Seller/admin side:** stays seeded-only.
-2. **Homepage:** keep 3 blocks (banner, bestsellers, deals), each from its own source. No more block types.
+2. **Homepage:** drop new releases first, then keep banner, bestsellers and deals, each from its own class. No more block types.
 3. **Filters:** platform, region and price + sort. Drop genre first.
 4. **Styling:** stays on brand on every screen (one theme file). Trim only the polish, such as hover states, animations and fine responsive tweaks.
 5. **Auth:** register/login/logout only.

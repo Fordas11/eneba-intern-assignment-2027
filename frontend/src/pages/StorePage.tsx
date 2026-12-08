@@ -55,6 +55,8 @@ export default function StorePage() {
             <select value={params.get('sort') ?? (q ? 'relevance' : 'newest')} onChange={(e) => update({ sort: e.target.value })}>
               {q && <option value="relevance">Best match</option>}
               <option value="newest">Newest</option>
+              <option value="bestselling">Best selling</option>
+              <option value="discount">Biggest discount</option>
               <option value="price_asc">Price: low to high</option>
               <option value="price_desc">Price: high to low</option>
             </select>

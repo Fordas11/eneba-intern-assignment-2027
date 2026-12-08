@@ -1,0 +1,8 @@
+.row { margin-bottom: var(--space-5); }
+.head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: var(--space-3); }
+.head h2 { margin: 0; }
+.seeAll { color: var(--color-accent); font-weight: 700; text-decoration: none; }
+.seeAll:hover { text-decoration: underline; }
+.scroller { display: flex; gap: var(--space-3); overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: var(--space-2); }
+.cell { flex: 0 0 200px; display: flex; scroll-snap-align: start; }
+.cell > * { flex: 1; }

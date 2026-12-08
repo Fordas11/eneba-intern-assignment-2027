@@ -40,6 +40,21 @@ class Product extends Model
             ->select('products.*', 'cheapest.min_price');
     }
 
+    /** Order by number of sold keys, most first. Use after withCheapestPrice(). */
+    public function scopeBestselling(Builder $query): void
+    {
+        $query->orderByRaw(
+            '(select count(*) from product_keys k join offers o on o.id = k.offer_id where o.product_id = products.id and k.status = ?) desc',
+            [ProductKey::SOLD],
+        )->orderBy('products.id');
+    }
+
+    /** Order by relative discount (cheapest in-stock price vs list price), biggest first. Needs withCheapestPrice(). */
+    public function scopeBiggestDiscount(Builder $query): void
+    {
+        $query->orderByRaw('(products.msrp_cents - cheapest.min_price)::float / products.msrp_cents desc')->orderBy('products.id');
+    }
+
     /** How much cheaper $priceCents is than the list price, as a whole percent. Null if not cheaper. */
     public function discountPercent(?int $priceCents): ?int
     {

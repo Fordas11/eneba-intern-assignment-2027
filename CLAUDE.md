@@ -48,12 +48,14 @@ Money is stored as integer cents in EUR. Every table has `id` and `created_at`/`
 | product_keys | offer_id, code, status, order_id?, reserved_until? | status: `available` \| `reserved` \| `sold` |
 | orders | user_id, status, total_cents, expires_at, paid_at? | status: `pending` → `paid` \| `failed` \| `expired` |
 | order_items | order_id, offer_id, product_key_id, price_cents | one row per key |
-| home_blocks | position, type, title, source, is_active | homepage layout. `source` = API path for the block's data |
+| home_blocks | position, type, title, is_active | homepage layout. `type` = banner \| bestsellers \| deals \| new_releases, and names the class in `app/HomeBlocks` that builds the block |
 | banners | title, subtitle, image_url, link_url, position, is_active | data for the banner block |
 
 The homepage data is derived as follows:
 - **Bestsellers** are the products with the most `sold` keys.
-- **Deals** are the products whose cheapest offer is furthest below `msrp_cents`.
+- **Deals** are the products whose cheapest offer is furthest below `msrp_cents` (only ones really below it).
+- **New releases** are the most recently released products.
+- Every product block only contains products with an in-stock offer. Blocks with no content, disabled blocks and unknown types are left out.
 
 ### Checkout invariants (do not break)
 
@@ -68,11 +70,10 @@ The homepage data is derived as follows:
 
 ```
 GET  /health
-GET  /home/layout                       ordered blocks [{type, title, source}]
-GET  /blocks/banners | /blocks/bestsellers | /blocks/deals
+GET  /home                              active blocks in order: [{id, type, title, see_all, items}]; one class per type in app/HomeBlocks
 GET  /products?q=&platform=&region=&min_price=&max_price=&sort=&page=
                                         platform/region: comma-separated (Steam,Xbox); prices in cents;
-                                        sort: relevance (default with q) | newest (default) | price_asc | price_desc;
+                                        sort: relevance (default with q) | newest (default) | price_asc | price_desc | bestselling | discount;
                                         24 per page (Laravel paginator JSON)
                                         only products with an in-stock offer; price = cheapest in-stock offer
 GET  /products/{slug}                   product + in-stock offers (seller, price, stock), cheapest first
@@ -119,7 +120,7 @@ Tests:
   - All HTTP goes through `src/api/client.ts`.
   - The cart lives in React context and is saved to `localStorage`.
   - Theme tokens (colours, fonts, spacing) are CSS variables in `src/theme.css`, and components use CSS Modules.
-  - Nothing on the homepage is hardcoded. It renders whatever `/home/layout` returns.
+  - Nothing on the homepage is hardcoded. It renders whatever `/home` returns (`pages/HomePage.tsx` maps block type to component).
 - **Auth token:** stored in `localStorage`, an accepted XSS trade-off (see decisions). Never use `dangerouslySetInnerHTML` and never add third-party scripts.
 - **Branding:** the look is Eneba-like, but the app uses its own wordmark ("KeyBazaar") and shows a "demo, not affiliated, no real payments" notice.
 - **Comments:** explain *why*, not *what*.

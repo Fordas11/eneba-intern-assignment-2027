@@ -10,14 +10,15 @@ class HomeSeeder extends Seeder
 {
     public function run(): void
     {
-        // Layout: each block names the API path that supplies its own data.
+        // Layout: `type` picks the PHP class in app/HomeBlocks that builds the block's content.
         $blocks = [
-            ['banner', 'Featured', '/blocks/banners'],
-            ['product_row', 'Best sellers', '/blocks/bestsellers'],
-            ['product_row', 'Hot deals', '/blocks/deals'],
+            ['banner', 'Featured'],
+            ['bestsellers', 'Best sellers'],
+            ['deals', 'Hot deals'],
+            ['new_releases', 'New releases'],
         ];
-        foreach ($blocks as $position => [$type, $title, $source]) {
-            HomeBlock::create(['position' => $position + 1, 'type' => $type, 'title' => $title, 'source' => $source]);
+        foreach ($blocks as $position => [$type, $title]) {
+            HomeBlock::create(['position' => $position + 1, 'type' => $type, 'title' => $title]);
         }
 
         $banners = [
