@@ -48,7 +48,8 @@ export type OrderItem = {
 
 export type OrderDetail = Omit<OrderSummary, 'items_count'> & { items: OrderItem[] }
 
-// GET /api/home: the layout and the content of every block in one response.
+// GET /api/home/layout lists the blocks; GET /api/home/blocks/{id} returns one block's content.
+export type HomeLayoutItem = { id: number; type: string; title: string }
 export type Banner = { id: number; title: string; subtitle: string | null; image_url: string | null; link_url: string }
 type BlockBase = { id: number; title: string; see_all: string | null }
 export type HomeBlockData =

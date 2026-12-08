@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Route;
 // --- Public ---
 Route::get('/health', HealthController::class);
 
-Route::get('/home', [HomeController::class, 'index']);
+Route::get('/home/layout', [HomeController::class, 'layout']);
+Route::get('/home/blocks/{block}', [HomeController::class, 'block']);
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{product:slug}', [ProductController::class, 'show']);
 Route::get('/filters', FilterController::class);

@@ -55,7 +55,7 @@ The homepage data is derived as follows:
 - **Bestsellers** are the products with the most `sold` keys.
 - **Deals** are the products whose cheapest offer is furthest below `msrp_cents` (only ones really below it).
 - **New releases** are the most recently released products.
-- Every product block only contains products with an in-stock offer. Blocks with no content, disabled blocks and unknown types are left out.
+- Every product block only contains products with an in-stock offer. Disabled blocks and unknown types are not in the layout. A block with no content renders nothing.
 
 ### Checkout invariants (do not break)
 
@@ -70,7 +70,8 @@ The homepage data is derived as follows:
 
 ```
 GET  /health
-GET  /home                              active blocks in order: [{id, type, title, see_all, items}]; one class per type in app/HomeBlocks
+GET  /home/layout                       active blocks in order: [{id, type, title}]
+GET  /home/blocks/{id}                  one block's content {id, type, title, see_all, items}, built by its class in app/HomeBlocks; 404 if disabled or unknown
 GET  /products?q=&platform=&region=&min_price=&max_price=&sort=&page=
                                         platform/region: comma-separated (Steam,Xbox); prices in cents;
                                         sort: relevance (default with q) | newest (default) | price_asc | price_desc | bestselling | discount;
@@ -120,7 +121,7 @@ Tests:
   - All HTTP goes through `src/api/client.ts`.
   - The cart lives in React context and is saved to `localStorage`.
   - Theme tokens (colours, fonts, spacing) are CSS variables in `src/theme.css`, and components use CSS Modules.
-  - Nothing on the homepage is hardcoded. It renders whatever `/home` returns (`pages/HomePage.tsx` maps block type to component).
+  - Nothing on the homepage is hardcoded. It renders whatever `/home/layout` returns. `pages/HomePage.tsx` gets the layout, then each `home/HomeBlock.tsx` fetches its own content (own loading and error state) and maps its type to a component.
 - **Auth token:** stored in `localStorage`, an accepted XSS trade-off (see decisions). Never use `dangerouslySetInnerHTML` and never add third-party scripts.
 - **Branding:** the look is Eneba-like, but the app uses its own wordmark ("KeyBazaar") and shows a "demo, not affiliated, no real payments" notice.
 - **Comments:** explain *why*, not *what*.
