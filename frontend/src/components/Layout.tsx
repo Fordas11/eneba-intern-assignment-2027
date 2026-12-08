@@ -1,25 +1,30 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
-import { api } from '../api/client'
+import { api, isWaking, subscribeWaking } from '../api/client'
 import { useAuth } from '../auth/context'
 import { useCart } from '../cart/context'
 import SearchBox from './SearchBox'
 import styles from './Layout.module.css'
+import Button from './Button'
 
 export default function Layout() {
-  const [waking, setWaking] = useState(false)
+  const [slow, setSlow] = useState(false)
+  // True while any request is being retried because the server is still starting.
+  const retrying = useSyncExternalStore(subscribeWaking, isWaking)
+  const waking = slow || retrying
   const { user, logout } = useAuth()
   const { count } = useCart()
 
   // Render's free tier sleeps when idle and the first request can take ~50s.
-  // Ping /health on load; if it hasn't answered after 4s, tell the visitor why the page is slow.
+  // Ping /health on load; if it hasn't answered after 4s, tell the visitor why the page is slow. Requests
+  // that fail while it starts are retried (api/client.ts), and that also turns the message on.
   useEffect(() => {
-    const timer = setTimeout(() => setWaking(true), 4000)
+    const timer = setTimeout(() => setSlow(true), 4000)
     api('/health')
       .catch(() => {})
       .finally(() => {
         clearTimeout(timer)
-        setWaking(false)
+        setSlow(false)
       })
     return () => clearTimeout(timer)
   }, [])
@@ -50,9 +55,7 @@ export default function Layout() {
             ) : (
               <>
                 <Link to="/login">Sign in</Link>
-                <Link to="/register" className={styles.cta}>
-                  Register
-                </Link>
+                <Button to="/register">Register</Button>
               </>
             )}
           </div>

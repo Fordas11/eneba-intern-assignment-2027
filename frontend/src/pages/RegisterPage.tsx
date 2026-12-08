@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router'
 import { fieldErrors } from '../api/client'
 import { useAuth } from '../auth/context'
 import styles from './AuthForm.module.css'
+import Button from '../components/Button'
 
 export default function RegisterPage() {
   const { user, register } = useAuth()
@@ -44,9 +45,9 @@ export default function RegisterPage() {
         {field('name', 'Name', 'text', 'name')}
         {field('email', 'Email', 'email', 'email')}
         {field('password', 'Password', 'password', 'new-password', 'At least 8 characters')}
-        <button className={styles.submit} disabled={pending}>
+        <Button type="submit" disabled={pending}>
           {pending ? 'Creating account…' : 'Create account'}
-        </button>
+        </Button>
       </form>
       <p className={styles.switch}>
         Already have an account?{' '}

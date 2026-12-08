@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
 import type { Banner } from '../api/types'
 import styles from './BannerBlock.module.css'
+import Button from '../components/Button'
 
 /** The big banner on top. Shows one banner at a time; the dots switch between them. */
 export default function BannerBlock({ banners }: { banners: Banner[] }) {
@@ -17,9 +17,7 @@ export default function BannerBlock({ banners }: { banners: Banner[] }) {
       >
         <h2>{banner.title}</h2>
         {banner.subtitle && <p>{banner.subtitle}</p>}
-        <Link to={banner.link_url} className={styles.cta}>
-          Shop now
-        </Link>
+        <Button to={banner.link_url}>Shop now</Button>
       </div>
       {banners.length > 1 && (
         <div className={styles.dots}>

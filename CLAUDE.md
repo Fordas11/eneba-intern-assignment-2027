@@ -120,6 +120,8 @@ Tests:
 - **Frontend:**
   - All HTTP goes through `src/api/client.ts`.
   - The cart lives in React context and is saved to `localStorage`.
+  - Every button is `components/Button.tsx` (`variant` primary or secondary, `to` for links). Don't style buttons per page.
+  - GETs retry through a Render cold start (`api/client.ts`); don't add your own retry or timeout logic.
   - Theme tokens (colours, fonts, spacing) are CSS variables in `src/theme.css`, and components use CSS Modules.
   - Nothing on the homepage is hardcoded. It renders whatever `/home/layout` returns. `pages/HomePage.tsx` gets the layout, then each `home/HomeBlock.tsx` fetches its own content (own loading and error state) and maps its type to a component.
 - **Auth token:** stored in `localStorage`, an accepted XSS trade-off (see decisions). Never use `dangerouslySetInnerHTML` and never add third-party scripts.
@@ -158,7 +160,7 @@ The seeders are not idempotent: running `db:seed` twice fails on the unique prod
 
 The backend reads `backend/.env` (copy it from `.env.example`). It needs these variables:
 - `DB_URL`: a Neon connection string with `sslmode=require`, used in production.
-- `FRONTEND_URL`: the allowed CORS origin.
+- `FRONTEND_URL`: the allowed CORS origin (comma-separated for several). This project's other `*.vercel.app` URLs are allowed by `FRONTEND_URL_PATTERN`, which has a default in `config/cors.php`.
 - `APP_KEY`
 
 The frontend needs `VITE_API_URL`, the backend base URL.

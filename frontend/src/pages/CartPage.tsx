@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { useCart } from '../cart/context'
 import { formatPrice } from '../format'
 import styles from './Checkout.module.css'
+import Button from '../components/Button'
 
 export default function CartPage() {
   const cart = useCart()
@@ -12,9 +13,7 @@ export default function CartPage() {
         <h1>Your cart</h1>
         <div className={styles.panel}>
           <p>Your cart is empty.</p>
-          <Link to="/store" className={styles.primary}>
-            Browse the store
-          </Link>
+          <Button to="/store">Browse the store</Button>
         </div>
       </div>
     )
@@ -77,9 +76,7 @@ export default function CartPage() {
             {cart.count} {cart.count === 1 ? 'key' : 'keys'} · keys are reserved for 15 minutes at checkout
           </small>
         </div>
-        <Link to="/checkout" className={styles.primary}>
-          Proceed to checkout
-        </Link>
+        <Button to="/checkout">Proceed to checkout</Button>
       </div>
     </div>
   )

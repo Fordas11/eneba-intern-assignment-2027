@@ -8,9 +8,6 @@
 .error { color: var(--color-danger); font-weight: 400; font-size: 0.875rem; }
 .formError { background: rgb(211 34 82 / 0.2); border-radius: var(--radius); padding: var(--space-2) var(--space-3); color: var(--color-text); }
 .hint { color: var(--color-text-muted); font-weight: 400; font-size: 0.8rem; }
-.submit { background: var(--color-accent); color: var(--color-accent-text); border: 0; border-radius: var(--radius); padding: var(--space-3); font: inherit; font-weight: 700; cursor: pointer; }
-.submit:hover:not(:disabled) { background: var(--color-accent-hover); }
-.submit:disabled { opacity: 0.6; cursor: default; }
 .switch { margin: var(--space-3) 0 0; color: var(--color-text-muted); }
 .switch a { color: var(--color-accent); font-weight: 600; }
 .notice { background: var(--color-surface-2); border-radius: var(--radius); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }

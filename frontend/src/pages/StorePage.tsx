@@ -40,6 +40,7 @@ export default function StorePage() {
     <div className={styles.layout}>
       <FilterSidebar
         filters={filters.data?.data ?? null}
+        filtersFailed={filters.error !== null}
         platforms={split(params.get('platform'))}
         regions={split(params.get('region'))}
         minPriceCents={params.get('min_price') ?? ''}

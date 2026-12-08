@@ -1,9 +1,11 @@
 import type { FormEvent } from 'react'
 import type { Filters } from '../api/types'
 import styles from './FilterSidebar.module.css'
+import Button from './Button'
 
 type Props = {
   filters: Filters | null
+  filtersFailed: boolean
   platforms: string[]
   regions: string[]
   minPriceCents: string
@@ -18,7 +20,7 @@ const toggle = (list: string[], value: string) =>
 const centsToEuros = (cents: string) => (cents ? String(Number(cents) / 100) : '')
 const eurosToCents = (euros: string) => (euros.trim() === '' ? null : String(Math.round(Number(euros) * 100)))
 
-export default function FilterSidebar({ filters, platforms, regions, minPriceCents, maxPriceCents, onChange }: Props) {
+export default function FilterSidebar({ filters, filtersFailed, platforms, regions, minPriceCents, maxPriceCents, onChange }: Props) {
   function applyPrice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
@@ -53,10 +55,15 @@ export default function FilterSidebar({ filters, platforms, regions, minPriceCen
           <span>–</span>
           <input name="max" type="number" min="0" step="1" placeholder="Max" defaultValue={centsToEuros(maxPriceCents)} />
         </div>
-        <button type="submit" className={styles.apply}>
+        <Button type="submit" className={styles.apply}>
           Apply
-        </button>
+        </Button>
       </form>
+      {filtersFailed && (
+        <p className={styles.error} role="alert">
+          Could not load the platform and region filters. Reload the page to try again.
+        </p>
+      )}
       {filters && group('Platform', 'platform', filters.platforms, platforms)}
       {filters && group('Region', 'region', filters.regions, regions)}
     </aside>

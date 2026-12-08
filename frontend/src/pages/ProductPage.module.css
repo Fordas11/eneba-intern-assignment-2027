@@ -22,15 +22,10 @@
   .cover { max-width: 220px; }
 }
 
-.add { background: var(--color-accent); color: var(--color-accent-text); border: 0; border-radius: var(--radius); padding: var(--space-2) var(--space-3); font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
-.add:hover:not(:disabled) { background: var(--color-accent-hover); }
-.add:disabled { opacity: 0.5; cursor: default; }
 
-.added { display: flex; flex-direction: column; gap: var(--space-1); margin-bottom: var(--space-3); }
-.added span, .cartTotal { color: var(--color-text-muted); }
 .cartTotal strong { color: var(--color-text); }
 .popupActions { display: flex; gap: var(--space-2); justify-content: flex-end; flex-wrap: wrap; }
-.continue, .checkout { display: inline-block; text-decoration: none; border: 0; border-radius: var(--radius); padding: var(--space-3) var(--space-4); font: inherit; font-weight: 700; cursor: pointer; }
-.continue { background: var(--color-surface-2); color: var(--color-text); }
-.checkout { background: var(--color-accent); color: var(--color-accent-text); }
-.checkout:hover { background: var(--color-accent-hover); }
+
+/* On a phone the offers table scrolls sideways inside its own box instead of widening the whole page. */
+.tableWrap { overflow-x: auto; border-radius: var(--radius-lg); }
+.tableWrap .offers { min-width: 560px; }

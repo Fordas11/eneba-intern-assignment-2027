@@ -4,6 +4,7 @@ import { useFetch } from '../api/useFetch'
 import StatusBadge from '../components/StatusBadge'
 import { formatPrice } from '../format'
 import styles from './Checkout.module.css'
+import Button from '../components/Button'
 
 export default function OrdersPage() {
   const { data, error } = useFetch<{ data: OrderSummary[] }>('/orders')
@@ -15,9 +16,7 @@ export default function OrdersPage() {
       {data && data.data.length === 0 && (
         <div className={styles.panel}>
           <p>You have no orders yet.</p>
-          <Link to="/store" className={styles.primary}>
-            Browse the store
-          </Link>
+          <Button to="/store">Browse the store</Button>
         </div>
       )}
       {data?.data.map((order) => (

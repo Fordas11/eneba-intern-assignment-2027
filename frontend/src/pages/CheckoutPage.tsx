@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { api, ApiError } from '../api/client'
 import type { OrderDetail } from '../api/types'
 import { useAuth } from '../auth/context'
 import { useCart } from '../cart/context'
 import { formatPrice } from '../format'
 import styles from './Checkout.module.css'
+import Button from '../components/Button'
 
 type StockConflict = { message: string; offer_id: number; available: number }
 
@@ -52,9 +53,7 @@ export default function CheckoutPage() {
         {error && <div className={styles.error}>{error}</div>}
         <div className={styles.panel}>
           <p>Your cart is empty.</p>
-          <Link to="/store" className={styles.primary}>
-            Browse the store
-          </Link>
+          <Button to="/store">Browse the store</Button>
         </div>
       </div>
     )
@@ -88,12 +87,12 @@ export default function CheckoutPage() {
           <small>Your keys appear on the order page right after payment. Signed in as {user?.email}.</small>
         </div>
         <div className={styles.actions}>
-          <Link to="/cart" className={styles.secondary}>
+          <Button to="/cart" variant="secondary">
             Edit cart
-          </Link>
-          <button className={styles.primary} disabled={pending} onClick={placeOrder}>
+          </Button>
+          <Button disabled={pending} onClick={placeOrder}>
             {pending ? 'Reserving keys…' : 'Reserve keys and pay'}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

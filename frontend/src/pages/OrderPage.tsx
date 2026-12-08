@@ -8,12 +8,14 @@ import StatusBadge from '../components/StatusBadge'
 import { formatPrice, gameName } from '../format'
 import { timeLeft, useNow } from '../hooks'
 import styles from './Checkout.module.css'
+import Button from '../components/Button'
 
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
   return (
-    <button
-      className={styles.copy}
+    <Button
+      variant="secondary"
+      className={styles.inline}
       onClick={() =>
         navigator.clipboard.writeText(text).then(() => {
           setCopied(true)
@@ -22,7 +24,7 @@ function CopyButton({ text }: { text: string }) {
       }
     >
       {copied ? 'Copied' : 'Copy'}
-    </button>
+    </Button>
   )
 }
 
@@ -46,9 +48,9 @@ function RevealKey({ orderId, item }: { orderId: number; item: OrderItem }) {
     return (
       <>
         <code className={styles.key}>{shown ? code : maskKey(code)}</code>
-        <button className={styles.copy} onClick={() => setShown(!shown)} aria-pressed={shown}>
+        <Button variant="secondary" className={styles.inline} onClick={() => setShown(!shown)} aria-pressed={shown}>
           {shown ? 'Hide' : 'Show'}
-        </button>
+        </Button>
         {/* Copies the real code even while it is masked. */}
         <CopyButton text={code} />
       </>
@@ -78,9 +80,7 @@ function RevealKey({ orderId, item }: { orderId: number; item: OrderItem }) {
 
   return (
     <>
-      <button className={`${styles.copy} ${styles.revealBtn}`} onClick={() => setOpen(true)}>
-        Reveal key
-      </button>
+      <Button onClick={() => setOpen(true)}>Reveal key</Button>
       <Modal open={open} onClose={close}>
         <h2>Reveal your key?</h2>
         <p className={styles.where}>
@@ -95,12 +95,12 @@ function RevealKey({ orderId, item }: { orderId: number; item: OrderItem }) {
         </label>
         {error && <p className={styles.warning}>{error}</p>}
         <div className={styles.modalActions}>
-          <button className={styles.secondary} onClick={close}>
+          <Button variant="secondary" onClick={close}>
             Cancel
-          </button>
-          <button className={`${styles.copy} ${styles.revealBtn}`} disabled={!confirmed || busy} onClick={reveal}>
+          </Button>
+          <Button disabled={!confirmed || busy} onClick={reveal}>
             {busy ? 'Revealing…' : 'Confirm and reveal'}
-          </button>
+          </Button>
         </div>
       </Modal>
     </>
@@ -183,9 +183,9 @@ export default function OrderPage() {
           {formatPrice(order.total_cents)}
           <small>Ordered {new Date(order.created_at).toLocaleString()}</small>
         </div>
-        <Link to="/orders" className={styles.secondary}>
+        <Button to="/orders" variant="secondary">
           All orders
-        </Link>
+        </Button>
       </div>
     </div>
   )

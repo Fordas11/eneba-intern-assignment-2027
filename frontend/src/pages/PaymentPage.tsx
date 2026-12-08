@@ -7,6 +7,7 @@ import { useCart } from '../cart/context'
 import { formatPrice } from '../format'
 import { timeLeft, useNow } from '../hooks'
 import styles from './Checkout.module.css'
+import Button from '../components/Button'
 
 /** Simulated payment provider: the buyer picks the outcome. No real money is involved. */
 export default function PaymentPage() {
@@ -58,12 +59,12 @@ export default function PaymentPage() {
           )}
         </p>
         <div className={styles.actions}>
-          <button className={styles.primary} disabled={pending || !remaining} onClick={() => pay('success')}>
-            Pay {formatPrice(order.total_cents)} (simulate success)
-          </button>
-          <button className={styles.secondary} disabled={pending || !remaining} onClick={() => pay('fail')}>
+          <Button variant="secondary" disabled={pending || !remaining} onClick={() => pay('fail')}>
             Simulate failed payment
-          </button>
+          </Button>
+          <Button disabled={pending || !remaining} onClick={() => pay('success')}>
+            Pay {formatPrice(order.total_cents)} (simulate success)
+          </Button>
         </div>
       </div>
     </div>

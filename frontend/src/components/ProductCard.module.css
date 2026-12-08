@@ -9,6 +9,8 @@
 }
 .card:hover { background: var(--color-surface-2); transform: translateY(-2px); }
 .card > :first-child { border-radius: 0; }
-.body { padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); flex: 1; justify-content: space-between; }
+.body { padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); flex: 1; }
+/* Price sits at the bottom of every card, so a row of cards lines up whether or not there is a discount badge. */
+.body > :last-child { margin-top: auto; }
 .meta { font-size: 0.8rem; color: var(--color-text-muted); }
 .title { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.3; }

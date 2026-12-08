@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router'
 import { fieldErrors } from '../api/client'
 import { useAuth } from '../auth/context'
 import styles from './AuthForm.module.css'
+import Button from '../components/Button'
 
 export default function LoginPage() {
   const { user, login } = useAuth()
@@ -42,9 +43,9 @@ export default function LoginPage() {
           Password
           <input name="password" type="password" autoComplete="current-password" required />
         </label>
-        <button className={styles.submit} disabled={pending}>
+        <Button type="submit" disabled={pending}>
           {pending ? 'Signing in…' : 'Sign in'}
-        </button>
+        </Button>
       </form>
       <p className={styles.switch}>
         No account yet?{' '}

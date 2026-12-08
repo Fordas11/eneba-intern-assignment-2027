@@ -9,6 +9,7 @@ import Cover from '../components/Cover'
 import Price from '../components/Price'
 import { formatPrice, gameName } from '../format'
 import styles from './ProductPage.module.css'
+import Button from '../components/Button'
 
 export default function ProductPage() {
   const { slug } = useParams()
@@ -66,6 +67,7 @@ export default function ProductPage() {
       {product.offers.length === 0 ? (
         <p>No seller has this key in stock right now.</p>
       ) : (
+        <div className={styles.tableWrap}>
         <table className={styles.offers}>
           <thead>
             <tr>
@@ -91,8 +93,7 @@ export default function ProductPage() {
                     const inCart = cart.qtyOf(offer.id)
                     const max = Math.min(offer.stock, 10)
                     return (
-                      <button
-                        className={styles.add}
+                      <Button
                         disabled={inCart >= max}
                         onClick={() => {
                           setAdded({ name, seller: offer.seller.name, priceCents: offer.price_cents })
@@ -109,7 +110,7 @@ export default function ProductPage() {
                         }}
                       >
                         {inCart === 0 ? 'Add to cart' : inCart >= max ? `In cart (${inCart}) · max` : `In cart (${inCart}) · add`}
-                      </button>
+                      </Button>
                     )
                   })()}
                 </td>
@@ -117,6 +118,7 @@ export default function ProductPage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
       <Modal open={added !== null} onClose={() => setAdded(null)}>
@@ -133,12 +135,10 @@ export default function ProductPage() {
           Cart total ({cart.count} {cart.count === 1 ? 'key' : 'keys'}): <strong>{formatPrice(cart.totalCents)}</strong>
         </p>
         <div className={styles.popupActions}>
-          <button className={styles.continue} onClick={() => setAdded(null)}>
+          <Button variant="secondary" onClick={() => setAdded(null)}>
             Continue shopping
-          </button>
-          <Link to="/checkout" className={styles.checkout}>
-            Go to checkout
-          </Link>
+          </Button>
+          <Button to="/checkout">Go to checkout</Button>
         </div>
       </Modal>
     </div>
