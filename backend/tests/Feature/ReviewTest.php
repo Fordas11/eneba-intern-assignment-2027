@@ -153,4 +153,53 @@ class ReviewTest extends TestCase
     {
         $this->postJson('/api/orders/1/items/1/review', ['rating' => 5])->assertUnauthorized();
     }
+
+    public function test_seller_page_lists_in_stock_offers_with_the_sellers_own_prices(): void
+    {
+        $seller = $this->sellerAccount();
+        $mk = fn (string $slug, int $price, int $keys, ?int $sold = 0) => tap(
+            Offer::create(['product_id' => $this->product([], ['slug' => $slug, 'title' => $slug, 'platform' => 'Xbox', 'region' => 'Europe', 'msrp_cents' => 4000])->id, 'seller_id' => $seller->seller->id, 'price_cents' => $price]),
+            function (Offer $offer) use ($keys, $sold, $slug) {
+                for ($i = 0; $i < $keys; $i++) {
+                    \App\Models\ProductKey::create(['offer_id' => $offer->id, 'code' => "$slug-free-$i"]);
+                }
+                for ($i = 0; $i < $sold; $i++) {
+                    \App\Models\ProductKey::create(['offer_id' => $offer->id, 'code' => "$slug-sold-$i", 'status' => 'sold']);
+                }
+            },
+        );
+        $pricey = $mk('pricey', 3000, 2);
+        $cheap = $mk('cheap', 1000, 1, sold: 3);
+        $mk('sold-out', 500, 0, sold: 2);          // no free key: not on the page
+        $reserved = $mk('reserved', 700, 0);
+        \App\Models\ProductKey::create(['offer_id' => $reserved->id, 'code' => 'held', 'status' => 'reserved', 'reserved_until' => now()->addMinutes(10)]);
+        // Another seller's offer for the same product must not appear.
+        $this->offerWithKeys(1);
+
+        $page = $this->getJson("/api/sellers/{$seller->seller->id}")->assertOk();
+
+        $page->assertJsonPath('data.offers_count', 2)
+            ->assertJsonCount(2, 'data.offers')
+            ->assertJsonPath('data.offers.0.slug', 'cheap')   // cheapest first
+            ->assertJsonPath('data.offers.0.min_price_cents', 1000)
+            ->assertJsonPath('data.offers.0.platform', 'Xbox')
+            ->assertJsonPath('data.offers.0.region', 'Europe')
+            ->assertJsonPath('data.offers.0.discount_percent', 75) // 1000 vs msrp 4000
+            ->assertJsonPath('data.offers.0.stock', 1)
+            ->assertJsonPath('data.offers.1.slug', 'pricey')
+            ->assertJsonPath('data.offers.1.stock', 2)
+            ->assertJsonPath('data.keys_sold', 5)
+            ->assertJsonPath('data.since', $seller->seller->created_at->toDateString());
+    }
+
+    public function test_seller_page_for_a_seeded_seller_with_no_offers_is_empty_not_an_error(): void
+    {
+        $seller = Seller::create(['name' => 'Seeded', 'rating' => 4.2]);
+
+        $this->getJson("/api/sellers/{$seller->id}")->assertOk()
+            ->assertJsonPath('data.offers', [])
+            ->assertJsonPath('data.offers_count', 0)
+            ->assertJsonPath('data.keys_sold', 0)
+            ->assertJsonPath('data.rating', 4.2);
+    }
 }

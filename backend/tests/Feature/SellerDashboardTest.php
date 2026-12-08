@@ -126,4 +126,51 @@ class SellerDashboardTest extends TestCase
         $this->postJson("/api/seller/offers/{$offer->id}/keys", ['keys' => $tooMany])->assertStatus(422)->assertJsonValidationErrors('keys');
         $this->assertSame(0, $offer->keys()->count());
     }
+
+    public function test_dashboard_shows_my_rating_and_latest_reviews(): void
+    {
+        $seller = $this->sellerAccount();
+        $offer = Offer::create(['product_id' => $this->product([], ['title' => 'Terraria', 'slug' => 'terraria'])->id, 'seller_id' => $seller->seller->id, 'price_cents' => 1000]);
+        $other = $this->offerWithKeys(1); // another seller's offer: their reviews must not show up here
+        foreach (['XX-0001', 'XX-0002'] as $code) {
+            ProductKey::create(['offer_id' => $offer->id, 'code' => $code]);
+        }
+
+        Sanctum::actingAs($seller);
+        $empty = $this->getJson('/api/seller/dashboard')->assertOk();
+        $empty->assertJsonPath('reviews.count', 0)->assertJsonPath('reviews.rating', null)->assertJsonPath('reviews.latest', []);
+
+        // Two buyers buy and review (5 and 2 stars); a third review goes to someone else.
+        foreach ([[5, 'Great', 'Ada Lovelace'], [2, 'Slow', 'Bo Peep']] as [$stars, $comment, $name]) {
+            $buyer = User::factory()->create(['name' => $name]);
+            Sanctum::actingAs($buyer);
+            $orderId = $this->postJson('/api/orders', ['items' => [['offer_id' => $offer->id, 'qty' => 1]]])->json('data.id');
+            $this->postJson("/api/orders/$orderId/pay", ['outcome' => 'success']);
+            $itemId = \App\Models\Order::find($orderId)->items()->first()->id;
+            $this->postJson("/api/orders/$orderId/items/$itemId/review", ['rating' => $stars, 'comment' => $comment])->assertCreated();
+        }
+        $buyer = User::factory()->create();
+        Sanctum::actingAs($buyer);
+        $orderId = $this->postJson('/api/orders', ['items' => [['offer_id' => $other->id, 'qty' => 1]]])->json('data.id');
+        $this->postJson("/api/orders/$orderId/pay", ['outcome' => 'success']);
+        $this->postJson("/api/orders/$orderId/items/".\App\Models\Order::find($orderId)->items()->first()->id.'/review', ['rating' => 1])->assertCreated();
+
+        Sanctum::actingAs($seller);
+        $response = $this->getJson('/api/seller/dashboard')->assertOk()
+            ->assertJsonPath('reviews.rating', 3.5)
+            ->assertJsonPath('reviews.count', 2)
+            ->assertJsonCount(2, 'reviews.latest')
+            ->assertJsonPath('reviews.latest.0.rating', 2) // newest first
+            ->assertJsonPath('reviews.latest.0.comment', 'Slow')
+            ->assertJsonPath('reviews.latest.0.buyer', 'Bo')
+            ->assertJsonPath('reviews.latest.0.product', 'Terraria')
+            ->assertJsonPath('reviews.latest.1.buyer', 'Ada');
+        $this->assertNotNull($response->json('reviews.latest.0.created_at'));
+    }
+
+    public function test_dashboard_reviews_need_a_seller_account(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson('/api/seller/dashboard')->assertForbidden();
+    }
 }

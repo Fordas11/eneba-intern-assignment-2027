@@ -7,7 +7,9 @@ use App\Http\Requests\Seller\AddKeysRequest;
 use App\Http\Requests\Seller\ProductPickerRequest;
 use App\Http\Requests\Seller\StoreOfferRequest;
 use App\Http\Requests\Seller\UpdateOfferRequest;
+use App\Http\Resources\ReviewResource;
 use App\Http\Resources\SellerOfferResource;
+use App\Models\Seller;
 use App\Models\Offer;
 use App\Models\Order;
 use App\Models\Product;
@@ -21,7 +23,7 @@ class SellerController extends Controller
 {
     public function __construct(private ProductSearch $search, private KeyUpload $keys) {}
 
-    /** My offers with stock, sales and revenue, plus totals. */
+    /** My offers with stock, sales and revenue, plus totals and my reviews. */
     public function dashboard(Request $request)
     {
         $offers = $this->offersWithStats($request->user()->seller->offers()->getQuery())
@@ -29,12 +31,24 @@ class SellerController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        return SellerOfferResource::collection($offers)->additional(['totals' => [
-            'offers' => $offers->count(),
-            'stock' => $offers->sum('stock'),
-            'sold' => $offers->sum('sold'),
-            'revenue_cents' => (int) $offers->sum('revenue_cents'),
-        ]]);
+        // withRating() adds the review average and count that displayRating() needs.
+        $seller = Seller::withRating()->findOrFail($request->user()->seller->id);
+        $latest = $seller->reviews()->with(['user', 'orderItem.offer.product'])->latest('id')->limit(SellerProfileController::REVIEWS)->get();
+
+        return SellerOfferResource::collection($offers)->additional([
+            'totals' => [
+                'offers' => $offers->count(),
+                'stock' => $offers->sum('stock'),
+                'sold' => $offers->sum('sold'),
+                'revenue_cents' => (int) $offers->sum('revenue_cents'),
+            ],
+            // The same reviews buyers see on the public page, with the same rating rule.
+            'reviews' => [
+                'rating' => $seller->displayRating(),
+                'count' => (int) $seller->reviews_count,
+                'latest' => ReviewResource::collection($latest)->resolve(),
+            ],
+        ]);
     }
 
     /**
