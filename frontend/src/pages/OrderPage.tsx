@@ -25,17 +25,29 @@ function CopyButton({ text }: { text: string }) {
   )
 }
 
+/** •••••-•••••-ENEGY: hide everything except the last group (or the last 5 characters if there are no dashes). */
+function maskKey(code: string): string {
+  const groups = code.split('-')
+  if (groups.length > 1) return [...groups.slice(0, -1).map((g) => '•'.repeat(g.length)), groups.at(-1)].join('-')
+  return '•'.repeat(Math.max(code.length - 5, 0)) + code.slice(-5)
+}
+
 /** Revealing is recorded on the server because revealed keys can't be refunded, so ask first. */
 function RevealKey({ orderId, item }: { orderId: number; item: OrderItem }) {
   const [code, setCode] = useState(item.key)
   const [confirmed, setConfirmed] = useState(false)
+  const [shown, setShown] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   if (code) {
     return (
       <>
-        <code className={styles.key}>{code}</code>
+        <code className={styles.key}>{shown ? code : maskKey(code)}</code>
+        <button className={styles.copy} onClick={() => setShown(!shown)} aria-pressed={shown}>
+          {shown ? 'Hide' : 'Show'}
+        </button>
+        {/* Copies the real code even while it is masked. */}
         <CopyButton text={code} />
       </>
     )

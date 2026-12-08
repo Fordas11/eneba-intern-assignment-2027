@@ -276,4 +276,16 @@ class CheckoutTest extends TestCase
     {
         $this->postJson('/api/orders/1/items/1/reveal')->assertUnauthorized();
     }
+
+    public function test_the_orders_list_never_contains_key_codes(): void
+    {
+        $user = User::factory()->create();
+        [$orderId, $itemId, $code] = $this->paidOrder($user);
+        $this->postJson("/api/orders/$orderId/items/$itemId/reveal")->assertOk();
+
+        $response = $this->getJson('/api/orders')->assertOk();
+
+        $this->assertStringNotContainsString($code, $response->getContent());
+        $this->assertArrayNotHasKey('items', $response->json('data.0'));
+    }
 }
