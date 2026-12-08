@@ -1,0 +1,28 @@
+/* Design tokens: the single source of Eneba-style look. Components only use var(--...).
+   Values were read from eneba.com's public stylesheet (main.css). */
+:root {
+  --color-bg: #4618ac;          /* page background (body) */
+  --color-surface: #351183;     /* cards, header, dropdowns */
+  --color-surface-2: #5825cc;   /* hover / raised surface */
+  --color-surface-deep: #1f0a4d;/* footer, deepest panels */
+  --color-border: #5825cc;
+  --color-text: #ffffff;
+  --color-text-muted: #b3aac9;
+  --color-accent: #fad318;      /* primary button yellow */
+  --color-accent-hover: #f0a613;
+  --color-accent-text: #1f0a4d; /* text on yellow buttons (our choice, for contrast) */
+  --color-success: #23c299;
+  --color-success-soft: #3ddcb3;
+  --color-danger: #d32252;
+  --color-price-off: #e76a8c;   /* discount badges */
+
+  /* Eneba uses Metropolis; we self-host it from @fontsource (imported in main.tsx). */
+  --font-sans: "Metropolis", Arial, Helvetica, sans-serif;
+  --radius: 4px;
+  --radius-lg: 8px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 40px;
+}

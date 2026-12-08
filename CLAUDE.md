@@ -1,0 +1,135 @@
+# CLAUDE.md
+
+Eneba-style game-key marketplace. Intern homework assignment.
+Decisions and their reasons are listed in [docs/decisions.md](docs/decisions.md).
+
+## Stack
+
+- **Frontend:** React and TypeScript with Vite, React Router, and plain `fetch`. Hosted on Vercel.
+- **Backend:** PHP 8.4 and Laravel, as a REST JSON API with Sanctum bearer tokens. Hosted on Render as a Docker container (free tier).
+- **Database:** PostgreSQL on Neon, with the `pg_trgm` extension for search. Locally it runs as Postgres in docker compose.
+- **Payment:** simulated, with no provider.
+
+## Repo layout
+
+```
+/frontend   Vite app (src/api, src/pages, src/components, src/theme.css)
+/backend    Laravel app (API only) + Dockerfile
+/docs       decisions.md, other notes
+/ai-logs    exported AI chat transcripts (a deliverable)
+docker-compose.yml   local backend + postgres
+render.yaml          Render blueprint for the backend
+```
+
+## Scope
+
+Every part of the brief works end to end, but most parts are kept minimal. Two parts go deep:
+
+1. **Search.** It tolerates typos and partial names using `pg_trgm`, and the header has autocomplete.
+2. **Checkout.** Key reservation is atomic, so a key can never be sold twice. Order states are explicit, and a test proves it.
+
+Eneba styling applies to every screen. It is simple but on brand, and every token comes from `frontend/src/theme.css`. It is not a cut candidate. The trim order for when time is short is in `docs/decisions.md`.
+
+These parts are deliberately minimal:
+- There is no seller or admin UI. Sellers, offers and keys are seeded.
+- Filters cover platform, region, genre, price and sort.
+- Auth is register, login and logout only.
+
+## Data model
+
+Money is stored as integer cents in EUR. Every table has `id` and `created_at`/`updated_at`.
+
+| table | columns | notes |
+|---|---|---|
+| users | name, email, password | Laravel default |
+| sellers | name, rating | seeded |
+| products | slug, title, platform, region, genre, image_url, description, release_date, msrp_cents | GIN `gin_trgm_ops` index on `title` |
+| offers | product_id, seller_id, price_cents | stock = count of available keys |
+| product_keys | offer_id, code, status, order_id?, reserved_until? | status: `available` \| `reserved` \| `sold` |
+| orders | user_id, status, total_cents, expires_at, paid_at? | status: `pending` → `paid` \| `failed` \| `expired` |
+| order_items | order_id, offer_id, product_key_id, price_cents | one row per key |
+| home_blocks | position, type, title, source, is_active | homepage layout. `source` = API path for the block's data |
+| banners | title, subtitle, image_url, link_url, position, is_active | data for the banner block |
+
+The homepage data is derived as follows:
+- **Bestsellers** are the products with the most `sold` keys.
+- **Deals** are the products whose cheapest offer is furthest below `msrp_cents`.
+
+### Checkout invariants (do not break)
+
+- A reservation lasts **15 minutes**. Both `orders.expires_at` and `product_keys.reserved_until` are set to now + 15 min.
+- Keys are reserved inside one DB transaction with `SELECT ... FOR UPDATE SKIP LOCKED`. If there aren't enough keys, the order rolls back and the API returns 409.
+- A key counts as available when `status = 'available'` OR (`status = 'reserved'` AND `reserved_until < now()`). Expired reservations are freed "lazily" this way, with no cron job.
+- Paying locks the order's keys again. Payment succeeds only if every key still has `order_id = this order` and the order hasn't expired. Only then does it set keys → `sold` and the order → `paid`.
+- A `sold` key never changes again. Key codes are returned only for `paid` orders that belong to the requesting user.
+
+## API (`/api`)
+
+```
+GET  /health
+GET  /home/layout                       ordered blocks [{type, title, source}]
+GET  /blocks/banners | /blocks/bestsellers | /blocks/deals
+GET  /products?q=&platform=&region=&genre=&min_price=&max_price=&sort=&page=
+GET  /products/{slug}                   product + offers (seller, price, stock)
+GET  /search/suggest?q=                 autocomplete (max 8)
+GET  /filters                           distinct platforms/regions/genres
+POST /auth/register | /auth/login       -> {user, token}
+POST /auth/logout                       (auth)
+GET  /me                                (auth)
+POST /orders  {items:[{offer_id,qty}]}  (auth) reserve keys, pending
+GET  /orders | /orders/{id}             (auth) keys only when paid
+POST /orders/{id}/pay {outcome}         (auth) simulated: "success" | "fail"
+```
+
+## Conventions
+
+- **Backend:** follow plain Laravel conventions with no custom abstractions.
+  - **Controllers** stay thin. They live in `app/Http/Controllers/Api`.
+  - **Validation** goes in **Form Requests**: classes that validate input before the controller runs.
+  - **JSON shape** comes from **API Resources**: classes that turn a model into JSON.
+  - **Logic** that touches several tables, such as checkout and search, goes in `app/Services/*`. Each one is a plain class.
+  - **Schema changes** are made only through migrations.
+- **Raw SQL** is allowed only where Eloquent can't express it cleanly (trigram operators, `SKIP LOCKED`). Always use bound parameters.
+- **Frontend:**
+  - All HTTP goes through `src/api/client.ts`.
+  - The cart lives in React context and is saved to `localStorage`.
+  - Theme tokens (colours, fonts, spacing) are CSS variables in `src/theme.css`, and components use CSS Modules.
+  - Nothing on the homepage is hardcoded. It renders whatever `/home/layout` returns.
+- **Auth token:** stored in `localStorage`, an accepted XSS trade-off (see decisions). Never use `dangerouslySetInnerHTML` and never add third-party scripts.
+- **Branding:** the look is Eneba-like, but the app uses its own wordmark ("KeyBazaar") and shows a "demo, not affiliated, no real payments" notice.
+- **Comments:** explain *why*, not *what*.
+
+## How to run
+
+Prerequisites: Docker or Podman, and Node 20+. PHP and Composer are not needed on the host, so ignore any scaffold instructions that say otherwise. On this machine the Docker socket needs root, so use `podman compose` wherever these docs say `docker compose`; the commands are otherwise the same.
+
+```bash
+# backend + local postgres
+docker compose up --build            # API on http://localhost:8000
+docker compose exec api php artisan migrate --seed
+docker compose exec api php artisan test
+
+# frontend
+cd frontend && npm install && npm run dev   # http://localhost:5173
+```
+
+Run Composer and Artisan inside the container, for example: `docker compose exec api composer require ...`.
+
+### Environment
+
+The backend reads `backend/.env` (copy it from `.env.example`). It needs these variables:
+- `DB_URL`: a Neon connection string with `sslmode=require`, used in production.
+- `FRONTEND_URL`: the allowed CORS origin.
+- `APP_KEY`
+
+The frontend needs `VITE_API_URL`, the backend base URL.
+
+### Deploy
+
+- **Backend:** Render reads `render.yaml`. Secrets are set in the Render dashboard. The container runs migrations on start.
+- **Frontend:** a Vercel project with root directory `frontend` and `VITE_API_URL` set.
+- **Render free tier:** the service sleeps when idle, so the frontend pings `/api/health` on load and shows a "waking server" state.
+
+## AI logs
+
+The full chat history is a deliverable. Export each session into `/ai-logs` with Claude Code's `/export` command, or copy the JSONL transcript from `~/.claude/projects/`.

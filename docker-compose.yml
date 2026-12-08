@@ -1,0 +1,35 @@
+# Local development: Laravel API + Postgres. Run from repo root: docker compose up --build
+services:
+  db:
+    image: docker.io/library/postgres:17
+    environment:
+      POSTGRES_USER: eneba
+      POSTGRES_PASSWORD: eneba
+      POSTGRES_DB: eneba
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/docker/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro,z
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eneba"]
+      interval: 2s
+      retries: 15
+
+  api:
+    build:
+      context: ./backend
+      args:
+        COMPOSER_FLAGS: ""   # include dev dependencies (PHPUnit)
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app:z     # live code reload
+    depends_on:
+      db:
+        condition: service_healthy
+    # The bind mount hides the image's vendor/, so install into the mounted folder first.
+    command: sh -c "composer install --no-interaction && php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=8000"
+
+volumes:
+  pgdata:

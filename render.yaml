@@ -1,0 +1,33 @@
+# Render Blueprint: backend only (frontend is on Vercel).
+services:
+  - type: web
+    name: eneba-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: SESSION_DRIVER
+        value: array
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: sync
+      # Set these in the Render dashboard:
+      - key: APP_KEY        # output of: php artisan key:generate --show
+        sync: false
+      - key: DB_URL         # Neon connection string, with ?sslmode=require
+        sync: false
+      - key: FRONTEND_URL   # e.g. https://<project>.vercel.app
+        sync: false
