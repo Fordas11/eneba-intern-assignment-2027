@@ -25,6 +25,9 @@ class RegisterRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'max:200'],
+            'account_type' => ['sometimes', 'in:buyer,seller'],
+            // Unique, so nobody can open a store under the name of an existing seller.
+            'store_name' => ['required_if:account_type,seller', 'nullable', 'string', 'min:2', 'max:60', 'unique:sellers,name'],
         ];
     }
 }
