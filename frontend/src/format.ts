@@ -9,3 +9,11 @@ export function formatPrice(cents: number): string {
 export function gameName(title: string, platform: string): string {
   return title.split(` ${platform} Key (`)[0]
 }
+
+/** Word for a rating, like the "Excellent rating" Eneba prints next to its seller score. The cut-offs are ours. */
+export function ratingLabel(rating: number): string {
+  if (rating >= 4.5) return 'Excellent'
+  if (rating >= 4) return 'Very good'
+  if (rating >= 3) return 'Good'
+  return 'Fair'
+}

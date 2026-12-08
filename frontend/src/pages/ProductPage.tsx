@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../api/client'
+import { useAuth } from '../auth/context'
 import { useCart } from '../cart/context'
 import type { ProductDetailData } from '../api/types'
 import { useFetch } from '../api/useFetch'
 import Modal from '../components/Modal'
+import { SellerRating } from '../components/Stars'
 import Cover from '../components/Cover'
 import Price from '../components/Price'
 import { formatPrice, gameName } from '../format'
@@ -14,6 +16,7 @@ import Button from '../components/Button'
 export default function ProductPage() {
   const { slug } = useParams()
   const cart = useCart()
+  const { user } = useAuth()
   // What was just added, for the popup. Null = popup closed.
   const [added, setAdded] = useState<{ name: string; seller: string; priceCents: number } | null>(null)
   const { data, error, loading } = useFetch<{ data: ProductDetailData }>(`/products/${slug}`)
@@ -82,13 +85,22 @@ export default function ProductPage() {
             {product.offers.map((offer, i) => (
               <tr key={offer.id}>
                 <td>
-                  {offer.seller.name} {i === 0 && <span className={styles.best}>Best price</span>}
+                  <Link to={`/sellers/${offer.seller.id}`} className={styles.sellerLink}>
+                    {offer.seller.name}
+                  </Link>{' '}
+                  {i === 0 && <span className={styles.best}>Best price</span>}
                 </td>
-                <td>★ {offer.seller.rating.toFixed(1)}</td>
+                <td>
+                  <Link to={`/sellers/${offer.seller.id}`} className={styles.sellerLink}>
+                    <SellerRating rating={offer.seller.rating} reviews={offer.seller.reviews_count} />
+                  </Link>
+                </td>
                 <td>{offer.stock <= 5 ? `Only ${offer.stock} left` : 'In stock'}</td>
                 <td className={`${styles.right} ${styles.price}`}>{formatPrice(offer.price_cents)}</td>
                 <td className={styles.right}>
-                  {(() => {
+                  {offer.seller.id === user?.seller_id ? (
+                    <span className={styles.yours}>Your offer</span>
+                  ) : (() => {
                     // One cart line per offer: each seller has its own price and stock.
                     const inCart = cart.qtyOf(offer.id)
                     const max = Math.min(offer.stock, 10)

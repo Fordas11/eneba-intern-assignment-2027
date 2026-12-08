@@ -16,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Render puts a proxy in front of the app. Trust its X-Forwarded-For header so $request->ip()
         // (used by rate limiting) is the visitor's address, not the proxy's shared one.
         $middleware->trustProxies(at: '*');
+        // Short name for routes/api.php: ->middleware('seller').
+        $middleware->alias(['seller' => \App\Http\Middleware\EnsureSeller::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

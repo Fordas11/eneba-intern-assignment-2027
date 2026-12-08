@@ -23,7 +23,7 @@ Each decision has a one-line reason and the alternative that was rejected.
 | `products` → `offers` (per seller) → `product_keys` | Mirrors a marketplace: one game, many sellers, each with its own key stock. | Stock counter on the offer: can't prove which exact key was sold, and counters race. |
 | Stock = count of available keys | One source of truth, so it can't drift. | Stored `stock` column: has to be kept in sync on every change. |
 | Money as integer cents (EUR only) | No float rounding errors. One currency keeps scope small. | Decimal/float: rounding risk. Multi-currency: out of scope. |
-| `sellers` table, separate from `users` | Sellers are seeded data, and no seller UI is in scope. | Sellers as users with roles: needs a seller UI to be meaningful. |
+| `sellers` table stays separate from `users`, linked by a nullable unique `sellers.user_id`; `users.role` is `buyer` or `seller` | Seeded sellers have no account and keep working unchanged; a seller account owns exactly one store. | Merging sellers into users: every seeded seller would need a fake login. A roles/permissions package: two roles don't need one. |
 | `order_items` row per key | The order shows exactly which keys it got. Trivial to render. | Item row with qty + separate key link table: one more join for no benefit. |
 | CHECK constraints on `orders.status` and `product_keys.status` | The database rejects an invalid state even if application code has a bug. | Trusting application code only: one typo could create an unknown state. |
 | `order_items.product_key_id` is not unique; `product_keys.order_id` is the authoritative holder | An expired order's key can be re-reserved by another order, so the old receipt row must be allowed to point at it. | Unique key on order_items: would break re-reservation of expired keys. |
@@ -143,13 +143,33 @@ Each decision has a one-line reason and the alternative that was rejected.
 | Colours and font taken from Eneba's public CSS (`#4618ac` bg, `#fad318` yellow, Metropolis); font self-hosted via `@fontsource/metropolis` | Matches the brief's "colors, typography" with real values. Self-hosting means no hotlinking Eneba's files and no third-party requests at runtime. Colours and font were read from eneba.com's public CSS; Eneba's logo and name were not copied. | Guessing a similar palette: less faithful. Hotlinking Eneba's font files: depends on their server and their asset terms. |
 | Eneba-like look, own wordmark ("KeyBazaar"), "demo, not affiliated" notice | The app is public with a sign-in form, so it mustn't pass for the real site. | Copying Eneba logo/assets: brand and impersonation risk. |
 
+## Sellers and reviews
+
+Seller accounts, the seller dashboard and seller reviews are an extension beyond the assignment brief (added on request, after the brief's parts were done). Nothing in the brief depends on them: the buyer flow works the same with only seeded sellers.
+
+| Decision | Why | Rejected |
+|---|---|---|
+| Sellers can only offer existing products, with one offer per product (the existing `unique(product_id, seller_id)`) | Product data stays consistent for search and the homepage; no moderation needed. | Sellers creating products: needs moderation, out of scope. |
+| Seller-created offers are ordinary `offers` rows and go through the unchanged `Checkout::reserve()` | The race-tested reservation code covers them with no new path to get wrong. `SellerCheckoutTest` buys one end to end. | A separate seller checkout path. |
+| A seller can't buy their own offer: checked in `CreateOrderRequest` (422 on `items.N.offer_id`) before `reserve()` runs | Buying your own keys fakes sales and would let you review yourself. Keeping it in validation leaves `Checkout.php` untouched. The product page shows "Your offer" instead of the button. | A check inside `Checkout.php`: touches the race-tested code. |
+| Buyers get 403 on seller routes; another seller's offer is 404 | 403 tells a signed-in buyer what's wrong; 404 for foreign offers doesn't confirm they exist (same as orders). The offer is looked up among my own offers at route-binding time, before validation, so a bad body can't turn the 404 into a 422. | 403 for foreign offers: confirms the id exists. Checking ownership in the controller: validation runs first and leaks existence. |
+| Key upload: one `INSERT ... ON CONFLICT (code) DO NOTHING RETURNING code`, partial success with a list of rejected lines (`duplicate` / `invalid`), max 500 per paste | The unique index is the single judge, also for two uploads racing; one round trip tells exactly which codes went in. Partial success: one duplicate in 100 keys shouldn't throw the other 99 away. The message doesn't say whose key a duplicate is. | Check-then-insert: racy. All-or-nothing: one typo blocks the paste. Saying which seller owns the code: leaks other sellers' stock. |
+| Price edits affect only future checkouts | `order_items.price_cents` is copied at reservation, so a pending order pays what the buyer saw. `SellerCheckoutTest` edits the price mid-payment to prove it. | Reading the live offer price at payment: the seller could change the price under a buyer. |
+| Revenue = `order_items.price_cents` of paid orders; sold = keys with status `sold` | Both come from data checkout already writes; pending reservations are not sales yet. | A stored counter: drifts. |
+| One review per order item (unique `order_item_id`), only for paid orders, not for your own offer | Ties every review to a real purchase. The unique index also stops a double submit. | One review per seller per buyer: a repeat buyer couldn't rate a later purchase. Reviews without a purchase: easy to fake. |
+| Rating = average of real reviews; the seeded rating only while a seller has none; null ("New seller") for a new store | Computed on read (`withAvg`), so it can't drift; the seeded value keeps the demo meaningful. | Storing the average: must be updated on every review. Mixing seeded and real ratings: real buyers' opinion gets diluted by made-up numbers. |
+| The public seller page (`/sellers/:id`, linked from the product page's offers table and the order page) shows a header (rating with a word like "Excellent", selling since, keys sold, offers in stock), a grid of the seller's in-stock offers with their own prices, and the latest reviews. The seller dashboard shows the same reviews (`ReviewResource` / `ReviewList`) | Buyers see who they buy from before and after buying; sellers see exactly what buyers see. Modelled on Eneba's vendor page: header with a few key figures, then the seller's offers. Eneba shows the rating as a 0-10 score with a word ("9.63 Excellent rating"); we keep 1-5 stars because reviews are 1-5 stars, and add the word (cut-offs are ours: 4.5 Excellent, 4 Very good, 3 Good, else Fair). | A "positive feedback %": Eneba doesn't show one, so there's nothing to match. Verified badge, invoices, tickets ratio and dispute time: we have no data for them. Cashback: not in scope. |
+| The public seller page shows the buyer's first name only | Buyers didn't agree to publish their full name. | Full name; anonymous (less trustworthy). |
+
+Out of scope on purpose: payouts, moderation, editing products, seller verification, editing or deleting reviews.
+
 ## Cut on purpose
 
-No seller/admin UI (data is seeded). No password reset. No multi-currency. No reviews or wishlist. No facet counts on filters. Tests cover only checkout concurrency and search.
+No admin UI. No password reset. No multi-currency. No wishlist. No facet counts on filters. Tests cover the API (checkout incl. concurrency, search, auth, homepage, sellers, reviews); there are no frontend unit tests.
 
 ## If time runs short, trim in this order
 
-1. **Seller/admin side:** stays seeded-only.
+1. **Seller side:** the dashboard stays minimal (no charts, no key list, no offer deletion).
 2. **Homepage:** drop new releases first, then keep banner, bestsellers and deals, each from its own class. No more block types.
 3. **Filters:** platform, region and price + sort. Drop genre first.
 4. **Styling:** stays on brand on every screen (one theme file). Trim only the polish, such as hover states, animations and fine responsive tweaks.

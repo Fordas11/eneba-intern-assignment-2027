@@ -20,6 +20,12 @@ class Offer extends Model
         return $this->belongsTo(Seller::class);
     }
 
+    /** Receipt lines of every order that reserved a key of this offer. */
+    public function items(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
     public function keys(): HasMany
     {
         return $this->hasMany(ProductKey::class);

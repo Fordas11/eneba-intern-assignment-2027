@@ -7,7 +7,7 @@ use App\Models\ProductKey;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** One order line. Expects offer.product, offer.seller, productKey and order loaded. */
+/** One order line. Expects offer.product, offer.seller, productKey, review and order loaded. */
 class OrderItemResource extends JsonResource
 {
     public function toArray(Request $request): array
@@ -22,6 +22,11 @@ class OrderItemResource extends JsonResource
                 'platform' => $this->offer->product->platform,
                 'region' => $this->offer->product->region,
             ],
+            'seller_id' => $this->offer->seller->id,
+            'review' => $this->review ? ['rating' => $this->review->rating, 'comment' => $this->review->comment] : null,
+            // Whether the review form should be offered. The API checks the same rules again on submit.
+            'can_review' => $this->review === null && $this->order->status === Order::PAID
+                && $this->offer->seller->user_id !== $request->user()?->id,
             'revealed_at' => $this->revealed_at?->toIso8601String(),
             'key' => $this->keyCode(),
         ];

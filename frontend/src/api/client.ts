@@ -27,6 +27,8 @@ export function fieldErrors(error: unknown): Record<string, string> {
     const body = error.body as { errors?: Record<string, string[]>; message?: string } | null
     if (body?.errors) return Object.fromEntries(Object.entries(body.errors).map(([k, v]) => [k, v[0]]))
     if (error.status === 429) return { form: 'Too many attempts. Please wait a minute and try again.' }
+    // 403/409 carry a sentence written for people ("You already reviewed this purchase.").
+    if ((error.status === 403 || error.status === 409) && body?.message) return { form: body.message }
   }
   return { form: 'Something went wrong. Please try again.' }
 }

@@ -30,10 +30,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       login: async (email, password) =>
         accept(await api<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })),
-      register: async (name, email, password) =>
-        accept(
-          await api<AuthResponse>('/auth/register', { method: 'POST', body: JSON.stringify({ name, email, password }) }),
-        ),
+      register: async (input) =>
+        accept(await api<AuthResponse>('/auth/register', { method: 'POST', body: JSON.stringify(input) })),
       logout: async () => {
         // Always sign out locally, even if the server call fails (offline, token already expired).
         await api('/auth/logout', { method: 'POST' }).catch(() => {})

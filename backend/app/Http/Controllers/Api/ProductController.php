@@ -72,7 +72,7 @@ class ProductController extends Controller
         $product->load(['offers' => function ($offers) {
             $offers->whereHas('keys', fn ($keys) => $keys->free())
                 ->withCount(['keys as stock' => fn ($keys) => $keys->free()])
-                ->with('seller')
+                ->with(['seller' => fn ($seller) => $seller->withRating()])
                 ->orderBy('price_cents')
                 ->orderBy('id');
         }]);

@@ -11,8 +11,10 @@ export default function RegisterPage() {
   const from = (location.state as { from?: string } | null)?.from
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [pending, setPending] = useState(false)
+  const [accountType, setAccountType] = useState<'buyer' | 'seller'>('buyer')
 
-  if (user) return <Navigate to={from ?? '/'} replace />
+  // A new seller lands on their dashboard; anyone sent here from a guarded page goes back there.
+  if (user) return <Navigate to={from ?? (user.role === 'seller' ? '/seller' : '/')} replace />
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -20,7 +22,13 @@ export default function RegisterPage() {
     setPending(true)
     setErrors({})
     try {
-      await register(String(form.get('name')), String(form.get('email')), String(form.get('password')))
+      await register({
+        name: String(form.get('name')),
+        email: String(form.get('email')),
+        password: String(form.get('password')),
+        account_type: accountType,
+        ...(accountType === 'seller' ? { store_name: String(form.get('store_name')) } : {}),
+      })
     } catch (error) {
       setErrors(fieldErrors(error))
       setPending(false)
@@ -42,7 +50,29 @@ export default function RegisterPage() {
       {from && <p className={styles.notice}>Create an account to continue.</p>}
       <form className={styles.form} onSubmit={onSubmit}>
         {errors.form && <div className={styles.formError}>{errors.form}</div>}
+        <fieldset className={styles.choice}>
+          <legend>I want to</legend>
+          {(
+            [
+              ['buyer', 'Buy keys'],
+              ['seller', 'Sell keys'],
+            ] as const
+          ).map(([value, label]) => (
+            <label key={value} className={accountType === value ? styles.chosen : undefined}>
+              <input
+                type="radio"
+                name="account_type"
+                value={value}
+                checked={accountType === value}
+                onChange={() => setAccountType(value)}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
         {field('name', 'Name', 'text', 'name')}
+        {accountType === 'seller' &&
+          field('store_name', 'Store name', 'text', 'organization', 'Shown to buyers next to your offers')}
         {field('email', 'Email', 'email', 'email')}
         {field('password', 'Password', 'password', 'new-password', 'At least 8 characters')}
         <Button type="submit" disabled={pending}>

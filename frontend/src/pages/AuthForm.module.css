@@ -11,3 +11,11 @@
 .switch { margin: var(--space-3) 0 0; color: var(--color-text-muted); }
 .switch a { color: var(--color-accent); font-weight: 600; }
 .notice { background: var(--color-surface-2); border-radius: var(--radius); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+
+/* Buyer / seller choice on the register form: two equal segments. */
+.choice { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.choice legend { font-weight: 600; padding: 0; margin-bottom: var(--space-1); }
+.choice label { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 44px; border-radius: var(--radius); background: var(--color-bg); border: 2px solid transparent; font-weight: 600; cursor: pointer; }
+.choice input { position: absolute; opacity: 0; pointer-events: none; }
+.choice label:has(input:focus-visible) { outline: 2px solid var(--color-text); outline-offset: 2px; }
+.chosen { border-color: var(--color-accent) !important; color: var(--color-accent); }
