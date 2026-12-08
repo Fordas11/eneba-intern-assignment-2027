@@ -69,7 +69,7 @@ class OrderController extends Controller
             $orderItem->update(['revealed_at' => now()]);
         }
 
-        $orderItem->load(['order', 'offer.product', 'offer.seller', 'productKey']);
+        $orderItem->load(['order', 'offer.product', 'offer.seller', 'productKey', 'review']);
 
         return new OrderItemResource($orderItem);
     }
@@ -82,6 +82,6 @@ class OrderController extends Controller
 
     private function withDetails(Order $order): Order
     {
-        return $order->load(['items.order', 'items.offer.product', 'items.offer.seller', 'items.productKey']);
+        return $order->load(['items.order', 'items.offer.product', 'items.offer.seller', 'items.productKey', 'items.review']);
     }
 }

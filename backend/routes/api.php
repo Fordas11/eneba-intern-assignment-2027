@@ -6,8 +6,10 @@ use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\HomeController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\SellerController;
+use App\Http\Controllers\Api\SellerProfileController;
 use Illuminate\Support\Facades\Route;
 
 // Everything in this file is automatically prefixed with /api.
@@ -21,6 +23,7 @@ Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{product:slug}', [ProductController::class, 'show']);
 Route::get('/filters', FilterController::class);
 Route::get('/search/suggest', [SearchController::class, 'suggest']);
+Route::get('/sellers/{seller}', SellerProfileController::class);
 
 // Rate-limited: at most 10 attempts per minute per IP, to slow down password guessing.
 Route::middleware('throttle:10,1')->group(function () {
@@ -40,6 +43,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/orders/{order}', [OrderController::class, 'show']);
     Route::post('/orders/{order}/pay', [OrderController::class, 'pay']);
     Route::post('/orders/{order}/items/{item}/reveal', [OrderController::class, 'reveal']);
+    Route::post('/orders/{order}/items/{item}/review', [ReviewController::class, 'store']);
 
     // Seller dashboard: buyers get 403 from the `seller` middleware (app/Http/Middleware/EnsureSeller.php).
     // {myOffer} is looked up among the signed-in seller's own offers only, so another seller's offer is a 404.
