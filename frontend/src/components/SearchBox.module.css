@@ -1,0 +1,32 @@
+.box { position: relative; flex: 1; max-width: 560px; }
+.input {
+  width: 100%;
+  background: var(--color-bg);
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font: inherit;
+  padding: var(--space-2) var(--space-3);
+}
+.input::placeholder { color: var(--color-text-muted); }
+.input:focus { outline: none; border-color: var(--color-accent); }
+.list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: var(--space-1) 0;
+  list-style: none;
+  background: var(--color-surface-deep);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  z-index: 20;
+}
+.option { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); cursor: pointer; }
+.active { background: var(--color-surface-2); }
+.name { display: flex; flex-direction: column; }
+.name small { color: var(--color-text-muted); font-size: 0.75rem; }
+.price { font-weight: 700; white-space: nowrap; }
+.all { color: var(--color-accent); font-weight: 600; border-top: 1px solid var(--color-surface); }
+.empty { padding: var(--space-2) var(--space-3); color: var(--color-text-muted); }

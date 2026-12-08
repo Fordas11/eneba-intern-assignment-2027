@@ -25,7 +25,8 @@ class ListProductsRequest extends FormRequest
             // Prices are in cents, like everywhere else in the API.
             'min_price' => ['nullable', 'integer', 'min:0'],
             'max_price' => ['nullable', 'integer', 'min:0'],
-            'sort' => ['nullable', 'in:newest,price_asc,price_desc'],
+            // relevance = best search match first; it is the default when q is given.
+            'sort' => ['nullable', 'in:relevance,newest,price_asc,price_desc'],
             'page' => ['nullable', 'integer', 'min:1'],
         ];
     }

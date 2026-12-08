@@ -7,44 +7,12 @@ use App\Models\Product;
 use App\Models\ProductKey;
 use App\Models\Seller;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\CreatesProducts;
 use Tests\TestCase;
 
 class CatalogTest extends TestCase
 {
-    use RefreshDatabase;
-
-    private static int $n = 0;
-
-    /**
-     * Creates a product with offers. Each offer is [price_cents, free_key_count].
-     */
-    private function product(array $offers, array $attrs = []): Product
-    {
-        $n = ++self::$n;
-        $product = Product::create($attrs + [
-            'slug' => "game-$n",
-            'title' => "Game $n",
-            'platform' => 'Steam',
-            'region' => 'Global',
-            'genre' => 'RPG',
-            'description' => 'desc',
-            'release_date' => '2024-01-01',
-            'msrp_cents' => 5000,
-        ]);
-
-        foreach ($offers as [$price, $keys]) {
-            $offer = Offer::create([
-                'product_id' => $product->id,
-                'seller_id' => Seller::create(['name' => "Seller $n-$price", 'rating' => 4.5])->id,
-                'price_cents' => $price,
-            ]);
-            for ($i = 0; $i < $keys; $i++) {
-                ProductKey::create(['offer_id' => $offer->id, 'code' => "K-$n-$price-$i"]);
-            }
-        }
-
-        return $product;
-    }
+    use CreatesProducts, RefreshDatabase;
 
     public function test_list_shows_cheapest_in_stock_price_and_discount(): void
     {

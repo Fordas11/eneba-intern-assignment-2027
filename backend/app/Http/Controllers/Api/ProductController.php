@@ -6,32 +6,26 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ListProductsRequest;
 use App\Http\Resources\ProductDetailResource;
 use App\Http\Resources\ProductResource;
-use App\Models\Offer;
 use App\Models\Product;
-use Illuminate\Database\Eloquent\Builder;
+use App\Services\ProductSearch;
 
 class ProductController extends Controller
 {
     private const PER_PAGE = 24;
 
+    // Injected by Laravel's service container (see SearchController).
+    public function __construct(private ProductSearch $search) {}
+
     public function index(ListProductsRequest $request)
     {
         $v = $request->validated();
+        $term = trim($v['q'] ?? '');
 
-        // Cheapest price among offers that have at least one free key. Products with no
-        // in-stock offer are not in this subquery, so the join below drops them from the store.
-        $cheapest = Offer::query()
-            ->select('product_id')
-            ->selectRaw('min(price_cents) as min_price')
-            ->whereHas('keys', fn ($keys) => $keys->free())
-            ->groupBy('product_id');
+        // Only products with an in-stock offer, with that cheapest price as `min_price`.
+        $query = Product::query()->withCheapestPrice();
 
-        $query = Product::query()
-            ->joinSub($cheapest, 'cheapest', 'cheapest.product_id', '=', 'products.id')
-            ->select('products.*', 'cheapest.min_price');
-
-        if (! empty($v['q'])) {
-            $this->applySearch($query, $v['q']);
+        if ($term !== '') {
+            $this->search->apply($query, $term);
         }
         if (! empty($v['platform'])) {
             $query->whereIn('products.platform', explode(',', $v['platform']));
@@ -46,15 +40,25 @@ class ProductController extends Controller
             $query->where('cheapest.min_price', '<=', $v['max_price']);
         }
 
-        // products.id as the last sort key keeps page boundaries stable when values tie.
-        match ($v['sort'] ?? 'newest') {
+        // With a search term the default order is best match first; otherwise newest first.
+        $sort = $v['sort'] ?? ($term !== '' ? 'relevance' : 'newest');
+        if ($sort === 'relevance' && $term === '') {
+            $sort = 'newest';
+        }
+        match ($sort) {
+            // Equal relevance (same game on two platforms): cheaper first.
+            'relevance' => $query->orderByDesc('relevance')->orderBy('cheapest.min_price'),
             'price_asc' => $query->orderBy('cheapest.min_price'),
             'price_desc' => $query->orderByDesc('cheapest.min_price'),
             default => $query->orderByDesc('products.release_date'),
         };
+        // products.id as the last sort key keeps page boundaries stable when values tie.
         $query->orderBy('products.id');
 
-        return ProductResource::collection($query->paginate(self::PER_PAGE));
+        $paginate = fn () => $query->paginate(self::PER_PAGE);
+        $page = $term !== '' ? $this->search->withThreshold($paginate) : $paginate();
+
+        return ProductResource::collection($page);
     }
 
     /**
@@ -72,16 +76,5 @@ class ProductController extends Controller
         }]);
 
         return new ProductDetailResource($product);
-    }
-
-    /**
-     * Simple substring match on the title. The typo-tolerant pg_trgm search replaces this
-     * (see docs/decisions.md, "Search").
-     */
-    private function applySearch(Builder $query, string $q): void
-    {
-        // Escape LIKE wildcards so a user typing "%" or "_" searches for the character itself.
-        $escaped = addcslashes($q, '\\%_');
-        $query->where('products.title', 'ilike', "%{$escaped}%");
     }
 }

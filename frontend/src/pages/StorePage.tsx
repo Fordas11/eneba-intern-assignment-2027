@@ -52,7 +52,8 @@ export default function StorePage() {
           <span className={styles.count}>{products.data ? `${products.data.meta.total} products` : ''}</span>
           <label className={styles.sort}>
             Sort by
-            <select value={params.get('sort') ?? 'newest'} onChange={(e) => update({ sort: e.target.value })}>
+            <select value={params.get('sort') ?? (q ? 'relevance' : 'newest')} onChange={(e) => update({ sort: e.target.value })}>
+              {q && <option value="relevance">Best match</option>}
               <option value="newest">Newest</option>
               <option value="price_asc">Price: low to high</option>
               <option value="price_desc">Price: high to low</option>
@@ -62,7 +63,7 @@ export default function StorePage() {
 
         {products.error !== null && <p className={styles.error}>Could not load products. Please try again.</p>}
         {products.data && products.data.data.length === 0 && (
-          <p className={styles.empty}>No products match your filters.</p>
+          <p className={styles.empty}>{q ? `No games match “${q}”. Check the spelling or try fewer words.` : 'No products match your filters.'}</p>
         )}
         {products.data && (
           <div className={`${styles.grid} ${products.loading ? styles.loading : ''}`}>

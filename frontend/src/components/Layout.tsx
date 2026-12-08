@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { api } from '../api/client'
+import SearchBox from './SearchBox'
 import styles from './Layout.module.css'
 
 export default function Layout() {
@@ -26,6 +27,7 @@ export default function Layout() {
           <Link to="/" className={styles.logo}>
             KeyBazaar
           </Link>
+          <SearchBox />
           <nav className={styles.nav}>
             <NavLink to="/store">Store</NavLink>
           </nav>

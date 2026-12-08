@@ -72,10 +72,11 @@ GET  /home/layout                       ordered blocks [{type, title, source}]
 GET  /blocks/banners | /blocks/bestsellers | /blocks/deals
 GET  /products?q=&platform=&region=&min_price=&max_price=&sort=&page=
                                         platform/region: comma-separated (Steam,Xbox); prices in cents;
-                                        sort: newest (default) | price_asc | price_desc; 24 per page (Laravel paginator JSON)
+                                        sort: relevance (default with q) | newest (default) | price_asc | price_desc;
+                                        24 per page (Laravel paginator JSON)
                                         only products with an in-stock offer; price = cheapest in-stock offer
 GET  /products/{slug}                   product + in-stock offers (seller, price, stock), cheapest first
-GET  /search/suggest?q=                 autocomplete (max 8)
+GET  /search/suggest?q=                 autocomplete: 2+ chars, max 8, same matching/shape as /products
 GET  /filters                           distinct platforms and regions
 POST /auth/register | /auth/login       -> {user, token}
 POST /auth/logout                       (auth)
@@ -84,6 +85,10 @@ POST /orders  {items:[{offer_id,qty}]}  (auth) reserve keys, pending
 GET  /orders | /orders/{id}             (auth) keys only when paid
 POST /orders/{id}/pay {outcome}         (auth) simulated: "success" | "fail"
 ```
+
+### Search
+
+Search lives in `app/Services/ProductSearch.php`. A title matches when it contains `q` (ILIKE) or `q <% title` (pg_trgm word similarity ≥ 0.55). Results are ranked by `word_similarity`. Wrap queries that use `apply()` in `withThreshold()`, which sets the threshold for one transaction. Before changing the threshold, see the measurements in decisions.md.
 
 ## Conventions
 
