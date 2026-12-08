@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateOrderRequest;
 use App\Http\Requests\PayOrderRequest;
 use App\Http\Resources\OrderDetailResource;
+use App\Http\Resources\OrderItemResource;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
 use App\Services\Checkout;
@@ -53,6 +54,26 @@ class OrderController extends Controller
         return new OrderDetailResource($this->withDetails($order));
     }
 
+    /**
+     * The buyer confirms and reveals one key. Recorded on the server because revealed keys can't be
+     * refunded. Calling it again is harmless: the first reveal time is kept.
+     */
+    public function reveal(Request $request, Order $order, int $item)
+    {
+        $this->authorizeOwner($request, $order);
+        $orderItem = $order->items()->findOrFail($item); // an item of another order is a 404 too
+
+        abort_unless($order->status === Order::PAID, 409, 'Keys can only be revealed once the order is paid.');
+
+        if ($orderItem->revealed_at === null) {
+            $orderItem->update(['revealed_at' => now()]);
+        }
+
+        $orderItem->load(['order', 'offer.product', 'offer.seller', 'productKey']);
+
+        return new OrderItemResource($orderItem);
+    }
+
     /** Someone else's order answers 404, not 403, so order ids can't be probed. */
     private function authorizeOwner(Request $request, Order $order): void
     {
@@ -61,6 +82,6 @@ class OrderController extends Controller
 
     private function withDetails(Order $order): Order
     {
-        return $order->load(['items.offer.product', 'items.offer.seller', 'items.productKey']);
+        return $order->load(['items.order', 'items.offer.product', 'items.offer.seller', 'items.productKey']);
     }
 }

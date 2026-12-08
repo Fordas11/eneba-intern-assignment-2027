@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ApiError } from '../api/client'
-import type { OrderDetail } from '../api/types'
+import { api, ApiError, fieldErrors } from '../api/client'
+import type { OrderDetail, OrderItem } from '../api/types'
 import { useFetch } from '../api/useFetch'
 import StatusBadge from '../components/StatusBadge'
 import { formatPrice, gameName } from '../format'
@@ -25,6 +25,53 @@ function CopyButton({ text }: { text: string }) {
   )
 }
 
+/** Revealing is recorded on the server because revealed keys can't be refunded, so ask first. */
+function RevealKey({ orderId, item }: { orderId: number; item: OrderItem }) {
+  const [code, setCode] = useState(item.key)
+  const [confirmed, setConfirmed] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  if (code) {
+    return (
+      <>
+        <code className={styles.key}>{code}</code>
+        <CopyButton text={code} />
+      </>
+    )
+  }
+
+  async function reveal() {
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await api<{ data: OrderItem }>(`/orders/${orderId}/items/${item.id}/reveal`, { method: 'POST' })
+      setCode(res.data.key)
+    } catch (e) {
+      setError(fieldErrors(e).form)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className={styles.reveal}>
+      <p className={styles.warning}>
+        Make sure your account matches the platform and region ({item.product.platform} · {item.product.region}). After
+        revealing the key it can't be refunded.
+      </p>
+      <label className={styles.confirm}>
+        <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+        My account matches {item.product.platform} · {item.product.region}
+      </label>
+      <button className={styles.copy} disabled={!confirmed || busy} onClick={reveal}>
+        {busy ? 'Revealing…' : 'Reveal key'}
+      </button>
+      {error && <p className={styles.warning}>{error}</p>}
+    </div>
+  )
+}
+
 export default function OrderPage() {
   const { id } = useParams()
   const now = useNow()
@@ -44,7 +91,7 @@ export default function OrderPage() {
       </h1>
 
       {order.status === 'paid' && (
-        <div className={styles.success}>Payment successful. Your keys are below; redeem them on the platform shown.</div>
+        <div className={styles.success}>Payment successful. Reveal each key below when you're ready to redeem it.</div>
       )}
       {order.status === 'failed' && (
         <div className={styles.error}>
@@ -84,11 +131,8 @@ export default function OrderPage() {
                   </span>
                 </td>
                 <td>
-                  {item.key ? (
-                    <>
-                      <code className={styles.key}>{item.key}</code>
-                      <CopyButton text={item.key} />
-                    </>
+                  {order.status === 'paid' ? (
+                    <RevealKey orderId={order.id} item={item} />
                   ) : (
                     <span className={styles.muted}>{order.status === 'pending' ? 'After payment' : '—'}</span>
                   )}

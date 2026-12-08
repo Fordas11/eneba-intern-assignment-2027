@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OrderItem extends Model
 {
-    protected $fillable = ['order_id', 'offer_id', 'product_key_id', 'price_cents'];
+    protected $fillable = ['order_id', 'offer_id', 'product_key_id', 'price_cents', 'revealed_at'];
+
+    protected $casts = ['revealed_at' => 'datetime'];
 
     public function order(): BelongsTo
     {

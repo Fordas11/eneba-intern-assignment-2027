@@ -41,7 +41,8 @@ export type OrderItem = {
   price_cents: number
   seller: string
   product: { slug: string; title: string; platform: string; region: string }
-  /** The game key. Only present once the order is paid. */
+  revealed_at: string | null
+  /** The game key. Only present once the buyer has revealed it (paid orders only). */
   key: string | null
 }
 

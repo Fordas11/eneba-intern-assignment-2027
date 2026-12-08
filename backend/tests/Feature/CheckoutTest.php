@@ -87,7 +87,7 @@ class CheckoutTest extends TestCase
         $this->assertSame(1, Order::count());
     }
 
-    public function test_successful_payment_sells_the_keys_and_reveals_the_codes(): void
+    public function test_successful_payment_sells_the_keys_but_keeps_the_codes_hidden(): void
     {
         $offer = $this->offerWithKeys(2);
         $user = User::factory()->create();
@@ -99,8 +99,8 @@ class CheckoutTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', 'paid');
 
-        $codes = collect($response->json('data.items'))->pluck('key')->sort()->values()->all();
-        $this->assertSame(ProductKey::where('order_id', $orderId)->orderBy('code')->pluck('code')->all(), $codes);
+        // Paid is not enough: the code stays hidden until the buyer reveals it.
+        $this->assertSame([null, null], collect($response->json('data.items'))->pluck('key')->all());
         $this->assertSame(['sold', 'sold'], $this->keyStatuses($offer->id));
         $this->assertNotNull(Order::find($orderId)->paid_at);
     }
@@ -207,5 +207,73 @@ class CheckoutTest extends TestCase
         $this->checkout($user, [['offer_id' => $offer->id, 'qty' => 1], ['offer_id' => $offer->id, 'qty' => 1]])->assertStatus(422);
         $orderId = $this->checkout($user, [['offer_id' => $offer->id, 'qty' => 1]])->json('data.id');
         $this->pay($user, $orderId, 'maybe')->assertStatus(422);
+    }
+
+    private function paidOrder(User $user): array
+    {
+        $offer = $this->offerWithKeys(1);
+        $orderId = $this->checkout($user, [['offer_id' => $offer->id, 'qty' => 1]])->json('data.id');
+        $this->pay($user, $orderId);
+
+        return [$orderId, Order::find($orderId)->items()->first()->id, ProductKey::where('order_id', $orderId)->value('code')];
+    }
+
+    public function test_reveal_returns_the_code_and_it_stays_visible_afterwards(): void
+    {
+        $user = User::factory()->create();
+        [$orderId, $itemId, $code] = $this->paidOrder($user);
+
+        $this->getJson("/api/orders/$orderId")->assertJsonPath('data.items.0.key', null);
+
+        $this->postJson("/api/orders/$orderId/items/$itemId/reveal")
+            ->assertOk()
+            ->assertJsonPath('data.key', $code);
+        $first = Order::find($orderId)->items()->first()->revealed_at;
+        $this->assertNotNull($first);
+
+        $this->getJson("/api/orders/$orderId")->assertJsonPath('data.items.0.key', $code);
+
+        // Revealing twice is harmless and keeps the original time.
+        $this->postJson("/api/orders/$orderId/items/$itemId/reveal")->assertOk();
+        $this->assertTrue($first->equalTo(Order::find($orderId)->items()->first()->revealed_at));
+    }
+
+    public function test_other_users_get_404_when_revealing_and_nothing_is_recorded(): void
+    {
+        [$alice, $mallory] = User::factory()->count(2)->create();
+        [$orderId, $itemId] = $this->paidOrder($alice);
+
+        Sanctum::actingAs($mallory);
+        $this->postJson("/api/orders/$orderId/items/$itemId/reveal")->assertNotFound();
+        $this->assertNull(Order::find($orderId)->items()->first()->revealed_at);
+    }
+
+    public function test_an_item_id_from_another_order_is_404(): void
+    {
+        $user = User::factory()->create();
+        [$orderA] = $this->paidOrder($user);
+        [, $itemB] = $this->paidOrder($user);
+
+        $this->postJson("/api/orders/$orderA/items/$itemB/reveal")->assertNotFound();
+    }
+
+    public function test_cannot_reveal_on_an_unpaid_order(): void
+    {
+        $offer = $this->offerWithKeys(1);
+        $user = User::factory()->create();
+        $orderId = $this->checkout($user, [['offer_id' => $offer->id, 'qty' => 1]])->json('data.id');
+        $itemId = Order::find($orderId)->items()->first()->id;
+
+        $this->postJson("/api/orders/$orderId/items/$itemId/reveal")->assertStatus(409);
+        $this->assertNull(Order::find($orderId)->items()->first()->revealed_at);
+
+        // A failed payment doesn't unlock it either.
+        $this->pay($user, $orderId, 'fail');
+        $this->postJson("/api/orders/$orderId/items/$itemId/reveal")->assertStatus(409);
+    }
+
+    public function test_reveal_requires_sign_in(): void
+    {
+        $this->postJson('/api/orders/1/items/1/reveal')->assertUnauthorized();
     }
 }

@@ -62,7 +62,7 @@ The homepage data is derived as follows:
 - A key counts as available when `status = 'available'` OR (`status = 'reserved'` AND `reserved_until < now()`). Expired reservations are freed "lazily" this way, with no cron job.
 - Paying locks the order's keys again. Payment succeeds only if every key still has `order_id = this order` and the order hasn't expired. Only then does it set keys → `sold` and the order → `paid`.
 - `product_keys.order_id` says who holds a key. `order_items` is only the receipt, and an expired order's items may point at a key now held by another order.
-- A `sold` key never changes again. Key codes are returned only for `paid` orders that belong to the requesting user.
+- A `sold` key never changes again. Key codes are returned only for `paid` orders that belong to the requesting user, and only for items the buyer has revealed (`order_items.revealed_at`).
 
 ## API (`/api`)
 
@@ -83,7 +83,8 @@ POST /auth/logout                       (auth) 204, revokes the token used
 GET  /me                                (auth) -> {data:{id,name,email}}
 POST /orders  {items:[{offer_id,qty}]}  (auth) reserve keys, 201 pending order; 409 {offer_id, available} if short
 GET  /orders                            (auth) own orders (expired ones are marked on read)
-GET  /orders/{id}                       (auth, owner else 404) items; key codes only when paid
+GET  /orders/{id}                       (auth, owner else 404) items; a key code only when the order is paid AND the item was revealed
+POST /orders/{id}/items/{item}/reveal  (auth, owner else 404) 409 unless paid; sets order_items.revealed_at, returns the item with its code
 POST /orders/{id}/pay {outcome}         (auth) simulated: "success" | "fail"; 409 if not pending or expired
 ```
 
