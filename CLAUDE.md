@@ -61,6 +61,7 @@ The homepage data is derived as follows:
 - Keys are reserved inside one DB transaction with `SELECT ... FOR UPDATE SKIP LOCKED`. If there aren't enough keys, the order rolls back and the API returns 409.
 - A key counts as available when `status = 'available'` OR (`status = 'reserved'` AND `reserved_until < now()`). Expired reservations are freed "lazily" this way, with no cron job.
 - Paying locks the order's keys again. Payment succeeds only if every key still has `order_id = this order` and the order hasn't expired. Only then does it set keys → `sold` and the order → `paid`.
+- `product_keys.order_id` says who holds a key. `order_items` is only the receipt, and an expired order's items may point at a key now held by another order.
 - A `sold` key never changes again. Key codes are returned only for `paid` orders that belong to the requesting user.
 
 ## API (`/api`)
@@ -106,7 +107,7 @@ Prerequisites: Docker or Podman, and Node 20+. PHP and Composer are not needed o
 ```bash
 # backend + local postgres
 docker compose up --build            # API on http://localhost:8000
-docker compose exec api php artisan migrate --seed
+docker compose exec api php artisan migrate:fresh --seed   # ~150 products, ~500 offers, ~15k fake keys (wipes the DB)
 docker compose exec api php artisan test
 
 # frontend

@@ -25,6 +25,9 @@ Each decision has a one-line reason and the alternative that was rejected.
 | Money as integer cents (EUR only) | No float rounding errors. One currency keeps scope small. | Decimal/float: rounding risk. Multi-currency: out of scope. |
 | `sellers` table, separate from `users` | Sellers are seeded data, and no seller UI is in scope. | Sellers as users with roles: needs a seller UI to be meaningful. |
 | `order_items` row per key | The order shows exactly which keys it got. Trivial to render. | Item row with qty + separate key link table: one more join for no benefit. |
+| CHECK constraints on `orders.status` and `product_keys.status` | The database rejects an invalid state even if application code has a bug. | Trusting application code only: one typo could create an unknown state. |
+| `order_items.product_key_id` is not unique; `product_keys.order_id` is the authoritative holder | An expired order's key can be re-reserved by another order, so the old receipt row must be allowed to point at it. | Unique key on order_items: would break re-reservation of expired keys. |
+| Seed data is deterministic (`mt_srand(2027)`) with fake `XXXXX-XXXXX-XXXXX` key codes | Same catalogue every run, so tests and demos are repeatable. Fake keys can't be mistaken for real ones. | Random unseeded data: results differ per run. |
 | Homepage = `home_blocks` table (type, title, source) + per-block endpoints | Meets "each block from its own source, nothing hardcoded". Reordering is a data change. | One `/home` endpoint returning everything: violates the brief. Hardcoded blocks in React: same. |
 | Bestsellers from sold keys, deals from `msrp_cents` vs cheapest offer | Derived from real data, so they change as orders happen. | Manually flagged products: static, less convincing. |
 
@@ -65,7 +68,7 @@ Each decision has a one-line reason and the alternative that was rejected.
 | Plain `fetch` wrapper + React Router, no state library | Few screens. Easy to explain line by line. | TanStack Query / Redux: more concepts than the app needs. |
 | CSS variables theme + CSS Modules | Eneba look is centralised in one file. Scoped styles with no build setup. | Tailwind / component library: harder to match a specific design. |
 | Eneba styling on every screen: simple but on brand | The brief requires it on every screen of the purchase flow, so it is not a cut candidate. | Polishing a few screens and leaving the rest default: breaks the brief. |
-| Colours and font taken from Eneba's public CSS (`#4618ac` bg, `#fad318` yellow, Metropolis); font self-hosted via `@fontsource/metropolis` | Matches the brief's "colors, typography" with real values. Self-hosting means no hotlinking Eneba's files and no third-party requests at runtime. | Guessing a similar palette: less faithful. Hotlinking Eneba's font files: depends on their server and their asset terms. |
+| Colours and font taken from Eneba's public CSS (`#4618ac` bg, `#fad318` yellow, Metropolis); font self-hosted via `@fontsource/metropolis` | Matches the brief's "colors, typography" with real values. Self-hosting means no hotlinking Eneba's files and no third-party requests at runtime. Colours and font were read from eneba.com's public CSS; Eneba's logo and name were not copied. | Guessing a similar palette: less faithful. Hotlinking Eneba's font files: depends on their server and their asset terms. |
 | Eneba-like look, own wordmark ("KeyBazaar"), "demo, not affiliated" notice | The app is public with a sign-in form, so it mustn't pass for the real site. | Copying Eneba logo/assets: brand and impersonation risk. |
 
 ## Cut on purpose
