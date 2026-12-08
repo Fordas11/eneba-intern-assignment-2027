@@ -78,17 +78,21 @@ GET  /products?q=&platform=&region=&min_price=&max_price=&sort=&page=
 GET  /products/{slug}                   product + in-stock offers (seller, price, stock), cheapest first
 GET  /search/suggest?q=                 autocomplete: 2+ chars, max 8, same matching/shape as /products
 GET  /filters                           distinct platforms and regions
-POST /auth/register | /auth/login       -> {user, token}
-POST /auth/logout                       (auth)
-GET  /me                                (auth)
+POST /auth/register | /auth/login       -> {data:{user, token}}; 422 with field errors; 10 requests/min per IP
+POST /auth/logout                       (auth) 204, revokes the token used
+GET  /me                                (auth) -> {data:{id,name,email}}
 POST /orders  {items:[{offer_id,qty}]}  (auth) reserve keys, pending
-GET  /orders | /orders/{id}             (auth) keys only when paid
+GET  /orders | /orders/{id}             (auth) keys only when paid. /orders (list) exists, /orders/{id} comes with checkout
 POST /orders/{id}/pay {outcome}         (auth) simulated: "success" | "fail"
 ```
 
 ### Search
 
 Search lives in `app/Services/ProductSearch.php`. A title matches when it contains `q` (ILIKE) or `q <% title` (pg_trgm word similarity ≥ 0.55). Results are ranked by `word_similarity`. Wrap queries that use `apply()` in `withThreshold()`, which sets the threshold for one transaction. Before changing the threshold, see the measurements in decisions.md.
+
+### Auth
+
+Sanctum bearer tokens. Every route that touches accounts or orders goes inside the `auth:sanctum` group in `routes/api.php`, which answers 401 JSON without a valid token. Frontend: `auth/AuthContext.tsx` holds the user and token, `auth/RequireAuth.tsx` guards routes (sends signed-out visitors to `/login` with `state.from`, and the login page returns them there), and any 401 on a signed-in request logs the user out (`api/client.ts`).
 
 ## Conventions
 
