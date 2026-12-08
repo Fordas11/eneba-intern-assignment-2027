@@ -116,6 +116,18 @@ cd frontend && npm install && npm run dev   # http://localhost:5173
 
 Run Composer and Artisan inside the container, for example: `docker compose exec api composer require ...`.
 
+### Seeding the production database (Neon)
+
+Render runs `migrate --force` on every start, so the schema appears on its own. Seeders are NOT run by Render. Run them once from your machine, pointing the local container at Neon. Setting `APP_ENV=production` matters: it stops the seeder creating the demo user.
+
+```bash
+read -rs NEON_URL   # paste the Neon connection string (with ?sslmode=require), then Enter; keeps it out of shell history
+podman compose run --rm -e APP_ENV=production -e DB_URL="$NEON_URL" api php artisan db:seed --force
+unset NEON_URL
+```
+
+The seeders are not idempotent: running `db:seed` twice fails on the unique product slugs. To reset Neon, use `migrate:fresh --seed --force` with the same command (this wipes it).
+
 ### Environment
 
 The backend reads `backend/.env` (copy it from `.env.example`). It needs these variables:

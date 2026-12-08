@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// This app is an API only; the root just says what it is and where to look.
+Route::get('/', fn () => response()->json([
+    'name' => 'KeyBazaar API',
+    'health' => '/api/health',
+]));
