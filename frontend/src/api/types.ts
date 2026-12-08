@@ -70,10 +70,23 @@ export type SellerOffer = {
   revenue_cents: number
   product: { id: number; slug: string; title: string; platform: string; region: string; msrp_cents: number }
 }
+export type SellerReviews = { rating: number | null; count: number; latest: SellerReview[] }
 export type SellerTotals = { offers: number; stock: number; sold: number; revenue_cents: number }
 export type PickerProduct = { id: number; title: string; platform: string; region: string; msrp_cents: number; my_offer_id: number | null }
 export type KeyUploadResult = { added: number; rejected: { code: string; reason: 'duplicate' | 'invalid' }[]; offer: SellerOffer }
 
 // Public seller page (GET /api/sellers/{id})
 export type SellerReview = { id: number; rating: number; comment: string | null; created_at: string; buyer: string; product: string }
-export type SellerProfile = { id: number; name: string; rating: number | null; reviews_count: number; reviews: SellerReview[] }
+export type SellerProfile = {
+  id: number
+  name: string
+  rating: number | null
+  reviews_count: number
+  /** Date the store was opened (YYYY-MM-DD). */
+  since: string
+  keys_sold: number
+  offers_count: number
+  /** In-stock offers as product cards; min_price_cents is this seller's own price. */
+  offers: (ProductCardData & { stock: number })[]
+  reviews: SellerReview[]
+}

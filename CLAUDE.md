@@ -82,7 +82,7 @@ GET  /products?q=&platform=&region=&min_price=&max_price=&sort=&page=
 GET  /products/{slug}                   product + in-stock offers (seller, price, stock), cheapest first
 GET  /search/suggest?q=                 autocomplete: 2+ chars, max 8, same matching/shape as /products
 GET  /filters                           distinct platforms and regions
-GET  /sellers/{id}                      public seller page: name, rating, reviews_count, latest 20 reviews (buyer first name only)
+GET  /sellers/{id}                      public seller page: name, rating, reviews_count, since, keys_sold, in-stock offers (product-card shape, the seller's own price, max 24, cheapest first), latest 20 reviews (buyer first name only)
 POST /auth/register | /auth/login       -> {data:{user, token}}; 422 with field errors; 10 requests/min per IP
                                         register: account_type buyer (default) | seller, store_name required for sellers
 POST /auth/logout                       (auth) 204, revokes the token used
@@ -97,7 +97,7 @@ POST /orders/{id}/items/{item}/review {rating, comment?}
                                         (auth, owner else 404) 409 unless paid or if already reviewed; 403 on your own offer
 
 Seller dashboard (auth + seller account; buyers get 403, another seller's offer is 404):
-GET   /seller/dashboard                 my offers with stock, sold, revenue_cents + totals
+GET   /seller/dashboard                 my offers with stock, sold, revenue_cents + totals + reviews {rating, count, latest 20}
 GET   /seller/products?q=               product picker: same search, no in-stock filter, my_offer_id per product
 POST  /seller/offers {product_id, price_cents}   existing products only; one offer per product (422)
 PATCH /seller/offers/{id} {price_cents}           affects future checkouts only

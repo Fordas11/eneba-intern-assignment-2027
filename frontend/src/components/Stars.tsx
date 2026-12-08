@@ -1,3 +1,4 @@
+import { ratingLabel } from '../format'
 import styles from './Stars.module.css'
 
 /** Read-only star rating, e.g. ★★★★☆ for 4. The number is for screen readers. */
@@ -11,12 +12,13 @@ export default function Stars({ value }: { value: number }) {
   )
 }
 
-/** "★ 4.5 · 12 reviews", or "New seller" when there is no rating at all. */
+/** "★ 4.5 Excellent · 12 reviews", or "New seller" when there is no rating at all. */
 export function SellerRating({ rating, reviews }: { rating: number | null; reviews: number }) {
   if (rating === null) return <span className={styles.new}>New seller</span>
   return (
     <span className={styles.summary}>
       <span className={styles.star}>★</span> {rating.toFixed(1)}
+      <span className={styles.label}> {ratingLabel(rating)}</span>
       <span className={styles.count}>
         {' '}
         · {reviews === 0 ? 'no reviews yet' : `${reviews} ${reviews === 1 ? 'review' : 'reviews'}`}

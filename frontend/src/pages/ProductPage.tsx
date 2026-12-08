@@ -91,7 +91,9 @@ export default function ProductPage() {
                   {i === 0 && <span className={styles.best}>Best price</span>}
                 </td>
                 <td>
-                  <SellerRating rating={offer.seller.rating} reviews={offer.seller.reviews_count} />
+                  <Link to={`/sellers/${offer.seller.id}`} className={styles.sellerLink}>
+                    <SellerRating rating={offer.seller.rating} reviews={offer.seller.reviews_count} />
+                  </Link>
                 </td>
                 <td>{offer.stock <= 5 ? `Only ${offer.stock} left` : 'In stock'}</td>
                 <td className={`${styles.right} ${styles.price}`}>{formatPrice(offer.price_cents)}</td>

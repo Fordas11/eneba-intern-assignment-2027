@@ -1,10 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { api, fieldErrors } from '../api/client'
-import type { KeyUploadResult, PickerProduct, SellerOffer, SellerTotals } from '../api/types'
+import type { KeyUploadResult, PickerProduct, SellerOffer, SellerReviews, SellerTotals } from '../api/types'
 import { useFetch } from '../api/useFetch'
+import { useAuth } from '../auth/context'
 import Button from '../components/Button'
 import Modal from '../components/Modal'
+import ReviewList from '../components/ReviewList'
+import { SellerRating } from '../components/Stars'
 import { formatPrice, gameName } from '../format'
 import styles from './SellerDashboard.module.css'
 
@@ -253,16 +256,17 @@ function NewOffer({ onCreated }: { onCreated: () => void }) {
 }
 
 export default function SellerDashboardPage() {
+  const { user } = useAuth()
   // Bumping `version` changes the URL, so useFetch loads fresh numbers after every change.
   // (The API ignores the extra query parameter.) The old data stays on screen meanwhile.
   const [version, setVersion] = useState(0)
   const reload = () => setVersion((v) => v + 1)
-  const { data, error } = useFetch<{ data: SellerOffer[]; totals: SellerTotals }>(`/seller/dashboard?v=${version}`)
+  const { data, error } = useFetch<{ data: SellerOffer[]; totals: SellerTotals; reviews: SellerReviews }>(`/seller/dashboard?v=${version}`)
 
   if (error !== null && !data) return <p>Could not load your dashboard. Reload the page to try again.</p>
   if (!data) return <p>Loading…</p>
 
-  const { totals } = data
+  const { totals, reviews } = data
   return (
     <div className={styles.page}>
       <h1>Seller dashboard</h1>
@@ -329,6 +333,24 @@ export default function SellerDashboardPage() {
               </tbody>
             </table>
           </div>
+        )}
+      </section>
+
+      <section className={styles.panel}>
+        <h2>Reviews</h2>
+        <p className={styles.reviewSummary}>
+          <SellerRating rating={reviews.rating} reviews={reviews.count} />
+          {reviews.count > 0 && (
+            <>
+              {' '}
+              · <Link to={`/sellers/${user?.seller_id}`}>see your public page</Link>
+            </>
+          )}
+        </p>
+        {reviews.latest.length === 0 ? (
+          <p className={styles.muted}>No reviews yet. Buyers can review you after a paid order.</p>
+        ) : (
+          <ReviewList reviews={reviews.latest} />
         )}
       </section>
     </div>
