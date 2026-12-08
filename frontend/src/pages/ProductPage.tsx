@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { useCart } from '../cart/context'
 import type { ProductDetailData } from '../api/types'
 import { useFetch } from '../api/useFetch'
+import Modal from '../components/Modal'
 import Cover from '../components/Cover'
 import Price from '../components/Price'
 import { formatPrice, gameName } from '../format'
@@ -11,6 +13,8 @@ import styles from './ProductPage.module.css'
 export default function ProductPage() {
   const { slug } = useParams()
   const cart = useCart()
+  // What was just added, for the popup. Null = popup closed.
+  const [added, setAdded] = useState<{ name: string; seller: string; priceCents: number } | null>(null)
   const { data, error, loading } = useFetch<{ data: ProductDetailData }>(`/products/${slug}`)
 
   if (error instanceof ApiError && error.status === 404) {
@@ -90,7 +94,8 @@ export default function ProductPage() {
                       <button
                         className={styles.add}
                         disabled={inCart >= max}
-                        onClick={() =>
+                        onClick={() => {
+                          setAdded({ name, seller: offer.seller.name, priceCents: offer.price_cents })
                           cart.add({
                             offerId: offer.id,
                             maxQty: max,
@@ -101,7 +106,7 @@ export default function ProductPage() {
                             seller: offer.seller.name,
                             priceCents: offer.price_cents,
                           })
-                        }
+                        }}
                       >
                         {inCart === 0 ? 'Add to cart' : inCart >= max ? `In cart (${inCart}) · max` : `In cart (${inCart}) · add`}
                       </button>
@@ -113,6 +118,29 @@ export default function ProductPage() {
           </tbody>
         </table>
       )}
+
+      <Modal open={added !== null} onClose={() => setAdded(null)}>
+        <h2>Added to cart</h2>
+        {added && (
+          <div className={styles.added}>
+            <strong>{added.name}</strong>
+            <span>
+              Seller: {added.seller} · {formatPrice(added.priceCents)}
+            </span>
+          </div>
+        )}
+        <p className={styles.cartTotal}>
+          Cart total ({cart.count} {cart.count === 1 ? 'key' : 'keys'}): <strong>{formatPrice(cart.totalCents)}</strong>
+        </p>
+        <div className={styles.popupActions}>
+          <button className={styles.continue} onClick={() => setAdded(null)}>
+            Continue shopping
+          </button>
+          <Link to="/checkout" className={styles.checkout}>
+            Go to checkout
+          </Link>
+        </div>
+      </Modal>
     </div>
   )
 }

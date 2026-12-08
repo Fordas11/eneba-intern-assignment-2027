@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, ApiError, fieldErrors } from '../api/client'
 import type { OrderDetail, OrderItem } from '../api/types'
 import { useFetch } from '../api/useFetch'
+import Modal from '../components/Modal'
 import StatusBadge from '../components/StatusBadge'
 import { formatPrice, gameName } from '../format'
 import { timeLeft, useNow } from '../hooks'
@@ -36,7 +37,7 @@ function maskKey(code: string): string {
 function RevealKey({ orderId, item }: { orderId: number; item: OrderItem }) {
   const [code, setCode] = useState(item.key)
   const [confirmed, setConfirmed] = useState(false)
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const [open, setOpen] = useState(false)
   const [shown, setShown] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -55,7 +56,7 @@ function RevealKey({ orderId, item }: { orderId: number; item: OrderItem }) {
   }
 
   function close() {
-    dialogRef.current?.close()
+    setOpen(false)
     setConfirmed(false)
     setError(null)
   }
@@ -77,11 +78,10 @@ function RevealKey({ orderId, item }: { orderId: number; item: OrderItem }) {
 
   return (
     <>
-      <button className={`${styles.copy} ${styles.revealBtn}`} onClick={() => dialogRef.current?.showModal()}>
+      <button className={`${styles.copy} ${styles.revealBtn}`} onClick={() => setOpen(true)}>
         Reveal key
       </button>
-      {/* A native <dialog> opened with showModal() gives us the backdrop, focus trapping and Escape to close. */}
-      <dialog ref={dialogRef} className={styles.modal} onClose={() => setConfirmed(false)}>
+      <Modal open={open} onClose={close}>
         <h2>Reveal your key?</h2>
         <p className={styles.where}>
           {gameName(item.product.title, item.product.platform)} · <strong>{where}</strong>
@@ -102,7 +102,7 @@ function RevealKey({ orderId, item }: { orderId: number; item: OrderItem }) {
             {busy ? 'Revealing…' : 'Confirm and reveal'}
           </button>
         </div>
-      </dialog>
+      </Modal>
     </>
   )
 }

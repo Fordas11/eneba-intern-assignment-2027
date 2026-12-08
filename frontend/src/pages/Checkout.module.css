@@ -50,11 +50,7 @@
 .warning { margin: 0 0 var(--space-2); padding: var(--space-2); border-left: 4px solid var(--color-accent); background: rgb(250 211 24 / 0.12); border-radius: var(--radius); font-size: 0.85rem; }
 .confirm { display: flex; gap: var(--space-2); align-items: center; font-size: 0.85rem; margin-bottom: var(--space-2); }
 
-.revealBtn { margin-left: 0; background: var(--color-accent); color: #000; border-color: var(--color-accent); font-weight: 700; }
+.revealBtn { margin-left: 0; background: var(--color-accent); color: var(--color-accent-text); border-color: var(--color-accent); font-weight: 700; }
 .revealBtn:disabled { opacity: 0.4; cursor: not-allowed; }
-.modal { background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-4); max-width: min(26rem, calc(100vw - 2rem)); }
-.modal::backdrop { background: rgb(0 0 0 / 0.65); }
-.modal h2 { margin-top: 0; }
 .where { color: var(--color-text-muted); }
 .modalActions { display: flex; justify-content: flex-end; gap: var(--space-2); align-items: center; }
-.modalActions .revealBtn { padding: var(--space-3) var(--space-4); font-size: 1rem; }
