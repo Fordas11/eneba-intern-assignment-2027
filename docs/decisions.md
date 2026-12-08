@@ -145,6 +145,8 @@ Each decision has a one-line reason and the alternative that was rejected.
 
 ## Sellers and reviews
 
+Seller accounts, the seller dashboard and seller reviews are an extension beyond the assignment brief (added on request, after the brief's parts were done). Nothing in the brief depends on them: the buyer flow works the same with only seeded sellers.
+
 | Decision | Why | Rejected |
 |---|---|---|
 | Sellers can only offer existing products, with one offer per product (the existing `unique(product_id, seller_id)`) | Product data stays consistent for search and the homepage; no moderation needed. | Sellers creating products: needs moderation, out of scope. |

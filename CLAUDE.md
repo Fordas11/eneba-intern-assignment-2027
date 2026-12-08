@@ -30,7 +30,7 @@ Every part of the brief works end to end, but most parts are kept minimal. Two p
 
 Eneba styling applies to every screen. It is simple but on brand, and every token comes from `frontend/src/theme.css`. It is not a cut candidate. The trim order for when time is short is in `docs/decisions.md`.
 
-These parts are deliberately minimal:
+These parts are deliberately minimal. (Seller accounts and seller reviews are an extension beyond the assignment brief; the brief's buyer flow doesn't depend on them.)
 - Sellers: register as a seller, then a dashboard to offer existing products, set prices and paste keys. No payouts, moderation, product editing or seller verification. No admin UI. The seeded sellers have no account.
 - Reviews: one per paid order item, 1-5 stars and an optional comment. No editing or moderation.
 - Filters cover platform, region, price and sort (no genre filter).
