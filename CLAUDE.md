@@ -31,7 +31,8 @@ Every part of the brief works end to end, but most parts are kept minimal. Two p
 Eneba styling applies to every screen. It is simple but on brand, and every token comes from `frontend/src/theme.css`. It is not a cut candidate. The trim order for when time is short is in `docs/decisions.md`.
 
 These parts are deliberately minimal:
-- There is no seller or admin UI. Sellers, offers and keys are seeded.
+- Sellers: register as a seller, then a dashboard to offer existing products, set prices and paste keys. No payouts, moderation, product editing or seller verification. No admin UI. The seeded sellers have no account.
+- Reviews: one per paid order item, 1-5 stars and an optional comment. No editing or moderation.
 - Filters cover platform, region, price and sort (no genre filter).
 - Auth is register, login and logout only.
 
@@ -41,13 +42,14 @@ Money is stored as integer cents in EUR. Every table has `id` and `created_at`/`
 
 | table | columns | notes |
 |---|---|---|
-| users | name, email, password | Laravel default |
-| sellers | name, rating | seeded |
+| users | name, email, password, role | role: `buyer` \| `seller` (CHECK) |
+| sellers | name (unique for new stores), rating?, user_id? | `user_id` null for seeded sellers; `rating` = seeded fallback, null for new stores |
 | products | slug, title, platform, region, genre, image_url, description, release_date, msrp_cents | GIN `gin_trgm_ops` index on `title` |
 | offers | product_id, seller_id, price_cents | stock = count of available keys |
 | product_keys | offer_id, code, status, order_id?, reserved_until? | status: `available` \| `reserved` \| `sold` |
 | orders | user_id, status, total_cents, expires_at, paid_at? | status: `pending` → `paid` \| `failed` \| `expired` |
-| order_items | order_id, offer_id, product_key_id, price_cents | one row per key |
+| order_items | order_id, offer_id, product_key_id, price_cents, revealed_at? | one row per key; price copied at checkout |
+| reviews | order_item_id (unique), seller_id, user_id, rating, comment? | rating 1-5 (CHECK); one review per bought key |
 | home_blocks | position, type, title, is_active | homepage layout. `type` = banner \| bestsellers \| deals \| new_releases, and names the class in `app/HomeBlocks` that builds the block |
 | banners | title, subtitle, image_url, link_url, position, is_active | data for the banner block |
 
@@ -80,14 +82,26 @@ GET  /products?q=&platform=&region=&min_price=&max_price=&sort=&page=
 GET  /products/{slug}                   product + in-stock offers (seller, price, stock), cheapest first
 GET  /search/suggest?q=                 autocomplete: 2+ chars, max 8, same matching/shape as /products
 GET  /filters                           distinct platforms and regions
+GET  /sellers/{id}                      public seller page: name, rating, reviews_count, latest 20 reviews (buyer first name only)
 POST /auth/register | /auth/login       -> {data:{user, token}}; 422 with field errors; 10 requests/min per IP
+                                        register: account_type buyer (default) | seller, store_name required for sellers
 POST /auth/logout                       (auth) 204, revokes the token used
-GET  /me                                (auth) -> {data:{id,name,email}}
-POST /orders  {items:[{offer_id,qty}]}  (auth) reserve keys, 201 pending order; 409 {offer_id, available} if short
+GET  /me                                (auth) -> {data:{id,name,email,role,seller_id}}
+POST /orders  {items:[{offer_id,qty}]}  (auth) reserve keys, 201 pending order; 409 {offer_id, available} if short;
+                                        422 on items.N.offer_id if a seller orders their own offer
 GET  /orders                            (auth) own orders (expired ones are marked on read)
 GET  /orders/{id}                       (auth, owner else 404) items; a key code only when the order is paid AND the item was revealed
 POST /orders/{id}/items/{item}/reveal  (auth, owner else 404) 409 unless paid; sets order_items.revealed_at, returns the item with its code
 POST /orders/{id}/pay {outcome}         (auth) simulated: "success" | "fail"; 409 if not pending or expired
+POST /orders/{id}/items/{item}/review {rating, comment?}
+                                        (auth, owner else 404) 409 unless paid or if already reviewed; 403 on your own offer
+
+Seller dashboard (auth + seller account; buyers get 403, another seller's offer is 404):
+GET   /seller/dashboard                 my offers with stock, sold, revenue_cents + totals
+GET   /seller/products?q=               product picker: same search, no in-stock filter, my_offer_id per product
+POST  /seller/offers {product_id, price_cents}   existing products only; one offer per product (422)
+PATCH /seller/offers/{id} {price_cents}           affects future checkouts only
+POST  /seller/offers/{id}/keys {keys}             one per line, max 500; -> {added, rejected:[{code, reason}]}
 ```
 
 ### Search
@@ -102,11 +116,24 @@ Sanctum bearer tokens. Every route that touches accounts or orders goes inside t
 
 The logic lives in `app/Services/Checkout.php` (`reserve`, `pay`, `expireIfDue`). The step-by-step walkthrough is in decisions.md. The frontend cart is `src/cart/` (localStorage, one line per offer).
 
-Flow: `/product/:slug` → `/cart` → `/checkout` (guarded) → `/orders/:id/pay` → `/orders/:id`.
+Flow: `/product/:slug` → `/cart` → `/checkout` (guarded) → `/orders/:id/pay` → `/orders/:id` (reveal keys, review sellers).
+Seller pages: `/seller` (guarded by `RequireAuth` + `RequireSeller`), public `/sellers/:id`.
 
 Tests:
 - `CheckoutTest` covers the API flows.
 - `CheckoutRaceTest` forks real parallel processes. It needs `pcntl` (in the Dockerfile) and commits data, so it truncates tables when done.
+
+### Sellers and reviews
+
+- A seller account is a `users` row with `role = seller` plus its `sellers` row (`user_id`), created together at register.
+- Seller routes sit behind the `seller` middleware (`app/Http/Middleware/EnsureSeller.php`). Offer ids in seller routes use `{myOffer}`, bound in `routes/api.php` to the signed-in seller's own offers: another seller's offer is 404, and the lookup runs before validation so a bad body can't reveal that it exists.
+- Seller-created offers are ordinary `offers` rows: checkout (`Checkout.php`) is unchanged and treats them like any other. `CreateOrderRequest` refuses a seller's own offers before `reserve()` runs.
+- Key upload (`app/Services/KeyUpload.php`) is one `INSERT ... ON CONFLICT (code) DO NOTHING RETURNING code`: the unique index decides, so duplicates (in the paste, in the store, or from a concurrent upload) are rejected and listed. The response never says whose key a duplicate is.
+- Dashboard numbers: stock = free keys (same rule as checkout), sold = `sold` keys, revenue = `order_items.price_cents` of paid orders.
+- Rating = average of reviews, else the seeded `sellers.rating`, else null ("New seller"): `Seller::withRating()` + `displayRating()`. Not stored, so it can't drift.
+- A price edit never changes an order already placed: `order_items.price_cents` is copied at checkout.
+
+Tests: `SellerRegistrationTest`, `SellerDashboardTest` (permissions, key upload), `SellerCheckoutTest` (end to end, own offer, price edit vs pending order), `ReviewTest`.
 
 ## Conventions
 
@@ -116,7 +143,7 @@ Tests:
   - **JSON shape** comes from **API Resources**: classes that turn a model into JSON.
   - **Logic** that touches several tables, such as checkout and search, goes in `app/Services/*`. Each one is a plain class.
   - **Schema changes** are made only through migrations.
-- **Raw SQL** is allowed only where Eloquent can't express it cleanly (trigram operators, `SKIP LOCKED`). Always use bound parameters.
+- **Raw SQL** is allowed only where Eloquent can't express it cleanly (trigram operators, `SKIP LOCKED`, the key upload's `ON CONFLICT ... RETURNING`). Always use bound parameters.
 - **Frontend:**
   - All HTTP goes through `src/api/client.ts`.
   - The cart lives in React context and is saved to `localStorage`.
