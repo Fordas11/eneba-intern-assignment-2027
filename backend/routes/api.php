@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\HomeController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\SearchController;
+use App\Http\Controllers\Api\SellerController;
 use Illuminate\Support\Facades\Route;
 
 // Everything in this file is automatically prefixed with /api.
@@ -39,4 +40,23 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/orders/{order}', [OrderController::class, 'show']);
     Route::post('/orders/{order}/pay', [OrderController::class, 'pay']);
     Route::post('/orders/{order}/items/{item}/reveal', [OrderController::class, 'reveal']);
+
+    // Seller dashboard: buyers get 403 from the `seller` middleware (app/Http/Middleware/EnsureSeller.php).
+    // {myOffer} is looked up among the signed-in seller's own offers only, so another seller's offer is a 404.
+    // Route binding runs before request validation, so an invalid body can't reveal that the offer exists.
+    // Bindings run before the `seller` middleware, so a buyer is turned away here too (403, same as the other seller routes).
+    Route::bind('myOffer', function (string $id) {
+        $seller = request()->user()?->seller;
+        abort_if($seller === null, 403, 'Only seller accounts can use the seller dashboard.');
+
+        return $seller->offers()->findOrFail((int) $id);
+    });
+
+    Route::middleware('seller')->prefix('seller')->group(function () {
+        Route::get('/dashboard', [SellerController::class, 'dashboard']);
+        Route::get('/products', [SellerController::class, 'products']);
+        Route::post('/offers', [SellerController::class, 'storeOffer']);
+        Route::patch('/offers/{myOffer}', [SellerController::class, 'updateOffer']);
+        Route::post('/offers/{myOffer}/keys', [SellerController::class, 'addKeys']);
+    });
 });
