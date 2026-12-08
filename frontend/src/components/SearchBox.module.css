@@ -30,3 +30,8 @@
 .price { font-weight: 700; white-space: nowrap; }
 .all { color: var(--color-accent); font-weight: 600; border-top: 1px solid var(--color-surface); }
 .empty { padding: var(--space-2) var(--space-3); color: var(--color-text-muted); }
+
+/* Phones: the search box gets its own full-width row under the logo and account links. */
+@media (max-width: 700px) {
+  .box { order: 3; flex-basis: 100%; max-width: none; }
+}

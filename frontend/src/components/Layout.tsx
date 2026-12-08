@@ -23,7 +23,7 @@ export default function Layout() {
   }, [])
 
   return (
-    <>
+    <div className={styles.app}>
       <header className={styles.header}>
         <div className={styles.inner}>
           <Link to="/" className={styles.logo}>
@@ -60,6 +60,6 @@ export default function Layout() {
       <footer className={styles.footer}>
         KeyBazaar is a demo project, not affiliated with Eneba. No real payments, keys are fake.
       </footer>
-    </>
+    </div>
   )
 }
