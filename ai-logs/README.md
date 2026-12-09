@@ -1,5 +1,7 @@
 # AI logs
 
+There is no `01` file. Before and during the build I also used a separate Claude chat partly for drafting prompts; that chat is not included here. The logs here are the full Claude Code session where all the code was written, and the first prompt in `02` is where the build started.
+
 The AI chat history for this project (a deliverable of the assignment). The whole build was done in one Claude Code session that was compacted twice, so the history is in two files:
 
 | file | what it is |

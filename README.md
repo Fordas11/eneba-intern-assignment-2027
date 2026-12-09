@@ -116,9 +116,3 @@ The backend tests run against the local Postgres (an `eneba_test` database, crea
 - **Auth token in `localStorage`:** a known XSS trade-off, accepted for simplicity. The app never uses `dangerouslySetInnerHTML` and loads no third-party scripts.
 
 Every decision, the reason for it and the alternative I rejected are listed in [docs/decisions.md](docs/decisions.md). Project conventions for contributors are in [CLAUDE.md](CLAUDE.md).
-
-## How I used AI
-
-TODO (to be written by me).
-
-The chat history is in [ai-logs/](ai-logs/).
